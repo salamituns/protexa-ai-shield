@@ -69,9 +69,9 @@ export function QuickActions() {
                 <div className={`p-2 rounded-lg ${action.color}`}>
                   <Icon className="h-4 w-4" />
                 </div>
-                <div className="text-left flex-1">
-                  <div className="font-medium text-sm">{action.title}</div>
-                  <div className="text-xs opacity-75">{action.description}</div>
+                <div className="text-left flex-1 min-w-0">
+                  <div className="font-medium text-sm truncate">{action.title}</div>
+                  <div className="text-xs opacity-75 leading-tight break-words">{action.description}</div>
                 </div>
               </div>
             </Button>
