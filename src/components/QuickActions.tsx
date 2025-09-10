@@ -1,39 +1,31 @@
-import { FileCheck, Upload, BarChart3, Shield, Plus, PlayCircle } from "lucide-react";
+import { FileCheck, Upload, BarChart3, Shield, Zap } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 const quickActions = [
   {
-    title: "Start Risk Assessment",
-    description: "Begin a new HIPAA compliance evaluation",
+    title: "Risk Assessment",
+    description: "Begin compliance evaluation",
     icon: FileCheck,
     action: "assessment",
-    variant: "default" as const,
-    color: "bg-primary text-primary-foreground"
   },
   {
     title: "Upload Evidence",
-    description: "Add compliance documentation",
+    description: "Add documentation",
     icon: Upload,
     action: "upload",
-    variant: "secondary" as const,
-    color: "bg-secondary text-secondary-foreground"
   },
   {
-    title: "Generate Report",
-    description: "Create audit-ready compliance report",
+    title: "Generate Report", 
+    description: "Create audit report",
     icon: BarChart3,
     action: "report",
-    variant: "outline" as const,
-    color: "bg-accent text-accent-foreground"
   },
   {
     title: "Security Training",
-    description: "Access HIPAA training modules",
+    description: "Access training modules",
     icon: Shield,
     action: "training",
-    variant: "ghost" as const,
-    color: "bg-muted text-muted-foreground"
   }
 ];
 
@@ -44,34 +36,34 @@ export function QuickActions() {
   };
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
-          <PlayCircle className="h-5 w-5 text-primary" />
+    <Card className="border-0 shadow-sm bg-card">
+      <CardHeader className="pb-6">
+        <CardTitle className="flex items-center gap-3 text-xl font-light tracking-tight">
+          <Zap className="h-5 w-5 text-primary" />
           Quick Actions
         </CardTitle>
-        <CardDescription>
-          Start common compliance tasks and workflows
+        <CardDescription className="font-light">
+          Essential compliance workflows
         </CardDescription>
       </CardHeader>
       
-      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <CardContent className="space-y-3">
         {quickActions.map((action) => {
           const Icon = action.icon;
           return (
             <Button
               key={action.action}
-              variant={action.variant}
-              className="h-auto p-4 justify-start"
+              variant="ghost"
+              className="h-auto p-4 justify-start w-full hover:bg-accent/50 border border-transparent hover:border-border/50 rounded-xl transition-all duration-200"
               onClick={() => handleAction(action.action)}
             >
-              <div className="flex items-center gap-3 w-full">
-                <div className={`p-2 rounded-lg ${action.color}`}>
-                  <Icon className="h-4 w-4" />
+              <div className="flex items-center gap-4 w-full">
+                <div className="p-2.5 rounded-lg bg-primary/10">
+                  <Icon className="h-4 w-4 text-primary" />
                 </div>
                 <div className="text-left flex-1 min-w-0">
-                  <div className="font-medium text-sm truncate">{action.title}</div>
-                  <div className="text-xs opacity-75 leading-tight break-words">{action.description}</div>
+                  <div className="font-medium text-sm">{action.title}</div>
+                  <div className="text-xs text-muted-foreground font-light mt-0.5">{action.description}</div>
                 </div>
               </div>
             </Button>

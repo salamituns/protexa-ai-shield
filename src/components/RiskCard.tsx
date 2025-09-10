@@ -1,7 +1,8 @@
-import { AlertTriangle, CheckCircle, Clock, ArrowRight } from "lucide-react";
+import { AlertTriangle, CheckCircle, Clock } from "lucide-react";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 export type RiskLevel = "critical" | "high" | "medium" | "low" | "compliant";
 
@@ -17,32 +18,37 @@ interface RiskCardProps {
 const riskConfig = {
   critical: {
     icon: AlertTriangle,
-    color: "bg-destructive text-destructive-foreground",
-    bgColor: "bg-destructive/5 border-destructive/20",
-    label: "Critical Risk"
+    color: "text-destructive",
+    iconBg: "bg-destructive/10",
+    badgeBg: "bg-destructive/10 text-destructive border-destructive/20",
+    label: "Critical"
   },
   high: {
     icon: AlertTriangle,
-    color: "bg-warning text-warning-foreground", 
-    bgColor: "bg-warning/5 border-warning/20",
-    label: "High Risk"
+    color: "text-warning", 
+    iconBg: "bg-warning/10",
+    badgeBg: "bg-warning/10 text-warning border-warning/20",
+    label: "High"
   },
   medium: {
     icon: Clock,
-    color: "bg-accent text-accent-foreground",
-    bgColor: "bg-accent/5 border-accent/20", 
-    label: "Medium Risk"
+    color: "text-muted-foreground",
+    iconBg: "bg-muted/20", 
+    badgeBg: "bg-muted/10 text-muted-foreground",
+    label: "Medium"
   },
   low: {
     icon: Clock,
-    color: "bg-muted text-muted-foreground",
-    bgColor: "bg-muted/5 border-muted/20",
-    label: "Low Risk"
+    color: "text-muted-foreground",
+    iconBg: "bg-muted/10",
+    badgeBg: "bg-muted/10 text-muted-foreground",
+    label: "Low"
   },
   compliant: {
     icon: CheckCircle,
-    color: "bg-success text-success-foreground",
-    bgColor: "bg-success/5 border-success/20",
+    color: "text-success",
+    iconBg: "bg-success/10",
+    badgeBg: "bg-success/10 text-success border-success/20",
     label: "Compliant"
   }
 };
@@ -53,60 +59,59 @@ export function RiskCard({
   riskLevel, 
   dueDate, 
   category, 
-  actionRequired = false 
+  actionRequired 
 }: RiskCardProps) {
   const config = riskConfig[riskLevel];
   const Icon = config.icon;
 
   return (
-    <Card className={`transition-all hover:shadow-md border ${config.bgColor}`}>
-      <CardHeader className="pb-3">
-        <div className="flex items-start justify-between gap-4">
-          <div className="flex items-start gap-3 flex-1">
-            <div className={`p-2 rounded-lg ${config.color}`}>
-              <Icon className="h-4 w-4" />
+    <Card className="border-0 shadow-sm bg-card hover:shadow-md transition-all duration-200">
+      <CardHeader className="pb-4">
+        <div className="flex items-start justify-between">
+          <div className="flex items-center gap-3">
+            <div className={cn("p-2.5 rounded-lg", config.iconBg)}>
+              <Icon className={cn("h-4 w-4", config.color)} />
             </div>
-            <div className="flex-1 min-w-0">
-              <h3 className="font-semibold text-sm leading-tight text-foreground">
-                {title}
-              </h3>
-              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                {description}
-              </p>
-            </div>
-          </div>
-        </div>
-        
-        <div className="flex items-center justify-between pt-2">
-          <div className="flex items-center gap-2">
-            <Badge variant="outline" className="text-xs px-2 py-0.5">
-              {category}
-            </Badge>
-            <Badge className={`text-xs px-2 py-0.5 ${config.color}`}>
+            <Badge variant="secondary" className={cn("text-xs font-light", config.badgeBg)}>
               {config.label}
             </Badge>
           </div>
-        </div>
-      </CardHeader>
-      
-      <CardContent className="pt-0">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2 text-xs text-muted-foreground">
-            {dueDate && (
-              <>
-                <Clock className="h-3 w-3" />
-                <span>Due {dueDate}</span>
-              </>
-            )}
-          </div>
-          
           {actionRequired && (
-            <Button size="sm" variant="ghost" className="h-7 px-2 text-xs">
-              Review
-              <ArrowRight className="h-3 w-3 ml-1" />
-            </Button>
+            <Badge variant="outline" className="text-xs font-light border-warning text-warning">
+              Action Required
+            </Badge>
           )}
         </div>
+      </CardHeader>
+
+      <CardContent className="space-y-6">
+        <div>
+          <h3 className="font-medium text-sm leading-tight mb-2">
+            {title}
+          </h3>
+          <p className="text-xs text-muted-foreground leading-relaxed font-light">
+            {description}
+          </p>
+        </div>
+
+        <div className="flex items-center justify-between text-xs border-t border-border/50 pt-4">
+          <div>
+            <span className="text-muted-foreground font-light">Category: </span>
+            <span className="font-medium">{category}</span>
+          </div>
+          {dueDate && (
+            <div>
+              <span className="text-muted-foreground font-light">Due: </span>
+              <span className="font-medium">{dueDate}</span>
+            </div>
+          )}
+        </div>
+
+        {actionRequired && (
+          <Button size="sm" variant="outline" className="w-full font-light rounded-lg">
+            Review
+          </Button>
+        )}
       </CardContent>
     </Card>
   );

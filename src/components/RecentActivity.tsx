@@ -1,7 +1,7 @@
-import { Clock, FileCheck, Upload, AlertTriangle, CheckCircle, User } from "lucide-react";
+import { Clock, FileCheck, Upload, AlertTriangle, CheckCircle } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 
 interface ActivityItem {
   id: string;
@@ -70,11 +70,11 @@ const getActivityIcon = (type: string) => {
 const getStatusColor = (status: string) => {
   switch (status) {
     case "completed":
-      return "bg-success/10 text-success";
+      return "bg-success/10 text-success border-success/20";
     case "warning":
-      return "bg-warning/10 text-warning";
+      return "bg-warning/10 text-warning border-warning/20";
     case "pending":
-      return "bg-accent/10 text-accent";
+      return "bg-muted/10 text-muted-foreground";
     default:
       return "bg-muted/10 text-muted-foreground";
   }
@@ -82,50 +82,49 @@ const getStatusColor = (status: string) => {
 
 export function RecentActivity() {
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+    <Card className="border-0 shadow-sm bg-card">
+      <CardHeader className="pb-6">
+        <CardTitle className="flex items-center gap-3 text-xl font-light tracking-tight">
           <Clock className="h-5 w-5 text-primary" />
           Recent Activity
         </CardTitle>
-        <CardDescription>
-          Latest compliance actions and system updates
+        <CardDescription className="font-light">
+          Latest compliance updates and actions
         </CardDescription>
       </CardHeader>
       
       <CardContent className="space-y-4">
-        {recentActivities.map((activity) => {
+        {recentActivities.map((activity, index) => {
           const Icon = getActivityIcon(activity.type);
           return (
-            <div key={activity.id} className="flex items-start gap-3 p-3 rounded-lg bg-muted/20 hover:bg-muted/30 transition-colors">
-              <div className="p-2 rounded-lg bg-primary/10">
+            <div key={index} className="flex items-start gap-4 p-4 rounded-xl hover:bg-accent/50 transition-all duration-200 border border-transparent hover:border-border/50">
+              <div className="p-2.5 rounded-lg bg-primary/10 shrink-0">
                 <Icon className="h-4 w-4 text-primary" />
               </div>
               
-              <div className="flex-1 min-w-0 space-y-1">
-                <div className="flex items-center justify-between gap-2">
-                  <h4 className="text-sm font-medium text-foreground">
-                    {activity.title}
-                  </h4>
+              <div className="flex-1 min-w-0">
+                <div className="flex items-start justify-between">
+                  <div>
+                    <p className="text-sm font-medium leading-tight">
+                      {activity.title}
+                    </p>
+                    <p className="text-xs text-muted-foreground mt-1 font-light">
+                      {activity.description}
+                    </p>
+                  </div>
+                  
                   {activity.status && (
                     <Badge 
-                      variant="outline" 
-                      className={`text-xs px-2 py-0.5 ${getStatusColor(activity.status)}`}
+                      variant="secondary" 
+                      className={cn("text-xs ml-2 shrink-0 font-light", getStatusColor(activity.status))}
                     >
                       {activity.status}
                     </Badge>
                   )}
                 </div>
                 
-                <p className="text-xs text-muted-foreground">
-                  {activity.description}
-                </p>
-                
-                <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                  <div className="flex items-center gap-1">
-                    <User className="h-3 w-3" />
-                    <span>{activity.user}</span>
-                  </div>
+                <div className="flex items-center gap-2 mt-3 text-xs text-muted-foreground font-light">
+                  <span>{activity.user}</span>
                   <span>•</span>
                   <span>{activity.timestamp}</span>
                 </div>
