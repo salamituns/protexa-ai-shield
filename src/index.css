@@ -10,78 +10,78 @@ Accent: Orange (#FF9800) - Alerts & Warnings
 
 @layer base {
   :root {
-    --background: 0 0% 99%;
-    --foreground: 0 0% 6%;
+    --background: 230 25% 97%;
+    --foreground: 0 0% 18%;
     --card: 0 0% 100%;
-    --card-foreground: 0 0% 6%;
+    --card-foreground: 0 0% 18%;
     --popover: 0 0% 100%;
-    --popover-foreground: 0 0% 6%;
-    --primary: 220 90% 10%;
+    --popover-foreground: 0 0% 18%;
+    --primary: 220 59% 42%;
     --primary-foreground: 0 0% 98%;
-    --primary-hover: 220 90% 15%;
-    --secondary: 0 0% 96%;
-    --secondary-foreground: 0 0% 9%;
-    --muted: 0 0% 96%;
+    --primary-hover: 220 59% 38%;
+    --secondary: 174 100% 29%;
+    --secondary-foreground: 0 0% 98%;
+    --muted: 230 15% 94%;
     --muted-foreground: 0 0% 45%;
-    --accent: 0 0% 96%;
-    --accent-foreground: 0 0% 9%;
-    --success: 142 76% 36%;
+    --accent: 36 100% 50%;
+    --accent-foreground: 0 0% 98%;
+    --success: 174 100% 29%;
     --success-foreground: 0 0% 98%;
     --warning: 36 100% 50%;
     --warning-foreground: 0 0% 98%;
     --destructive: 0 84% 60%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 90%;
-    --input: 0 0% 90%;
-    --ring: 220 90% 10%;
+    --border: 230 15% 88%;
+    --input: 230 15% 88%;
+    --ring: 220 59% 42%;
     --radius: 0.5rem;
 
     /* Sidebar specific colors */
     --sidebar-background: 0 0% 100%;
-    --sidebar-foreground: 0 0% 6%;
-    --sidebar-primary: 220 90% 10%;
+    --sidebar-foreground: 0 0% 18%;
+    --sidebar-primary: 220 59% 42%;
     --sidebar-primary-foreground: 0 0% 98%;
-    --sidebar-accent: 0 0% 96%;
-    --sidebar-accent-foreground: 0 0% 6%;
-    --sidebar-border: 0 0% 90%;
-    --sidebar-ring: 220 90% 10%;
+    --sidebar-accent: 230 15% 94%;
+    --sidebar-accent-foreground: 0 0% 18%;
+    --sidebar-border: 230 15% 88%;
+    --sidebar-ring: 220 59% 42%;
   }
 
   .dark {
-    --background: 0 0% 3.9%;
-    --foreground: 0 0% 98%;
-    --card: 0 0% 3.9%;
-    --card-foreground: 0 0% 98%;
-    --popover: 0 0% 3.9%;
-    --popover-foreground: 0 0% 98%;
-    --primary: 0 0% 98%;
-    --primary-foreground: 0 0% 9%;
-    --primary-hover: 0 0% 90%;
-    --secondary: 0 0% 14.9%;
+    --background: 0 0% 8%;
+    --foreground: 0 0% 92%;
+    --card: 0 0% 10%;
+    --card-foreground: 0 0% 92%;
+    --popover: 0 0% 10%;
+    --popover-foreground: 0 0% 92%;
+    --primary: 220 59% 55%;
+    --primary-foreground: 0 0% 8%;
+    --primary-hover: 220 59% 50%;
+    --secondary: 174 100% 35%;
     --secondary-foreground: 0 0% 98%;
-    --muted: 0 0% 14.9%;
-    --muted-foreground: 0 0% 63.9%;
-    --accent: 0 0% 14.9%;
-    --accent-foreground: 0 0% 98%;
-    --success: 142 76% 36%;
+    --muted: 0 0% 15%;
+    --muted-foreground: 0 0% 60%;
+    --accent: 36 100% 55%;
+    --accent-foreground: 0 0% 8%;
+    --success: 174 100% 35%;
     --success-foreground: 0 0% 98%;
-    --warning: 36 100% 50%;
-    --warning-foreground: 0 0% 98%;
-    --destructive: 0 62% 30%;
+    --warning: 36 100% 55%;
+    --warning-foreground: 0 0% 8%;
+    --destructive: 0 84% 55%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14.9%;
-    --input: 0 0% 14.9%;
-    --ring: 0 0% 83.1%;
+    --border: 0 0% 18%;
+    --input: 0 0% 18%;
+    --ring: 220 59% 55%;
 
     /* Dark mode sidebar colors */
-    --sidebar-background: 0 0% 3.9%;
-    --sidebar-foreground: 0 0% 98%;
-    --sidebar-primary: 0 0% 98%;
-    --sidebar-primary-foreground: 0 0% 9%;
-    --sidebar-accent: 0 0% 14.9%;
-    --sidebar-accent-foreground: 0 0% 98%;
-    --sidebar-border: 0 0% 14.9%;
-    --sidebar-ring: 0 0% 83.1%;
+    --sidebar-background: 0 0% 8%;
+    --sidebar-foreground: 0 0% 92%;
+    --sidebar-primary: 220 59% 55%;
+    --sidebar-primary-foreground: 0 0% 8%;
+    --sidebar-accent: 0 0% 15%;
+    --sidebar-accent-foreground: 0 0% 92%;
+    --sidebar-border: 0 0% 18%;
+    --sidebar-ring: 220 59% 55%;
   }
 }
 
