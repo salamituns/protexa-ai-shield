@@ -30,7 +30,7 @@ const navigationItems = [
   },
   {
     title: "Risk Assessments", 
-    url: "/assessments",
+    url: "/risk-assessments",
     icon: FileCheck,
   },
   {
