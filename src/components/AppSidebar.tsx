@@ -3,7 +3,7 @@ import {
   Shield, 
   LayoutDashboard, 
   FileCheck, 
-  Upload, 
+  FolderOpen, 
   CheckSquare, 
   BarChart3, 
   ScrollText, 
@@ -34,9 +34,9 @@ const navigationItems = [
     icon: FileCheck,
   },
   {
-    title: "Evidence Collection",
-    url: "/evidence", 
-    icon: Upload,
+    title: "Evidence Management",
+    url: "/evidence-management", 
+    icon: FolderOpen,
   },
   {
     title: "Tasks & Deadlines",
