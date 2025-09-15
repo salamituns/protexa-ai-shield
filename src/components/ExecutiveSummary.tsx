@@ -110,7 +110,7 @@ export function ExecutiveSummary({ score }: ExecutiveSummaryProps) {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
             <div className="space-y-6">
               <div className="text-center space-y-4">
-                <div className="inline-flex items-center justify-center w-32 h-32 relative">
+                <div className="inline-flex items-center justify-center w-40 h-32 relative">
                   <div className="absolute inset-0">
                     <ChartContainer config={chartConfig}>
                       <ResponsiveContainer width="100%" height="100%">
@@ -118,11 +118,11 @@ export function ExecutiveSummary({ score }: ExecutiveSummaryProps) {
                           <Pie
                             data={gaugeData}
                             cx="50%"
-                            cy="50%"
+                            cy="85%"
                             startAngle={180}
                             endAngle={0}
-                            innerRadius={40}
-                            outerRadius={60}
+                            innerRadius={35}
+                            outerRadius={55}
                             dataKey="value"
                           >
                             {gaugeData.map((entry, index) => (
@@ -134,7 +134,7 @@ export function ExecutiveSummary({ score }: ExecutiveSummaryProps) {
                       </ResponsiveContainer>
                     </ChartContainer>
                   </div>
-                  <div className="absolute inset-0 flex items-center justify-center pt-8">
+                  <div className="absolute inset-0 flex items-center justify-center pt-4">
                     <span className="text-3xl font-bold">{score}%</span>
                   </div>
                 </div>
