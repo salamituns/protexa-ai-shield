@@ -39,14 +39,14 @@ const navigationItems = [
     icon: FolderOpen,
   },
   {
-    title: "Tasks & Deadlines",
-    url: "/tasks",
-    icon: CheckSquare,
-  },
-  {
     title: "Reports & Analytics",
     url: "/reports",
     icon: BarChart3,
+  },
+  {
+    title: "Tasks & Deadlines",
+    url: "/tasks",
+    icon: CheckSquare,
   },
   {
     title: "Audit Logs",
