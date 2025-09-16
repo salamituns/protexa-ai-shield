@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/AppSidebar";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -8,6 +10,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { 
   CalendarIcon, 
   Download, 
@@ -20,7 +23,8 @@ import {
   Plus,
   User,
   FileText,
-  Filter
+  Filter,
+  Bell
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -140,17 +144,44 @@ export default function AuditLogs() {
   const ActionIcon = selectedLog ? actionIcons[selectedLog.action as keyof typeof actionIcons] || FileText : FileText;
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      {/* Header */}
-      <div className="space-y-2">
-        <div className="flex items-center gap-2">
-          <Shield className="h-6 w-6 text-primary" />
-          <h1 className="text-3xl font-light text-foreground">Audit Logs (Immutable)</h1>
-        </div>
-        <p className="text-muted-foreground">
-          A complete, tamper-proof record of all system changes and user activity.
-        </p>
-      </div>
+    <SidebarProvider>
+      <div className="min-h-screen flex w-full bg-background">
+        <AppSidebar />
+        
+        <div className="flex-1 flex flex-col">
+          {/* Top Header */}
+          <header className="h-20 border-b bg-card/50 backdrop-blur-sm flex items-center justify-between px-8">
+            <div className="flex items-center gap-6">
+              <SidebarTrigger className="hover:bg-accent rounded-lg p-2" />
+              <div>
+                <h1 className="text-2xl font-light tracking-tight">Audit Logs (Immutable)</h1>
+                <p className="text-sm text-muted-foreground font-light">A complete, tamper-proof record of all system changes and user activity.</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="sm" className="relative rounded-full h-10 w-10 p-0">
+                <Bell className="h-4 w-4" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span>
+              </Button>
+              
+              <div className="flex items-center gap-3 pl-4 border-l border-border/50">
+                <Avatar className="h-9 w-9 ring-2 ring-border">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
+                    JD
+                  </AvatarFallback>
+                </Avatar>
+                <div className="hidden sm:block">
+                  <div className="text-sm font-medium">John Doe</div>
+                  <div className="text-xs text-muted-foreground font-light">Compliance Officer</div>
+                </div>
+              </div>
+            </div>
+          </header>
+
+          {/* Main Content */}
+          <main className="flex-1 p-8 space-y-8 overflow-auto bg-background">
+            <div className="space-y-6">
 
       {/* Immutable Integrity Banner */}
       <Card className="border-green-200 bg-green-50">
@@ -476,6 +507,10 @@ export default function AuditLogs() {
           </Table>
         </CardContent>
       </Card>
-    </div>
+            </div>
+          </main>
+        </div>
+      </div>
+    </SidebarProvider>
   );
 }
