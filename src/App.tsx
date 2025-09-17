@@ -7,6 +7,7 @@ import Index from "./pages/Index";
 import RiskAssessments from "./pages/RiskAssessments";
 import EvidenceManagement from "./pages/EvidenceManagement";
 import Reports from "./pages/Reports";
+import Tasks from "./pages/Tasks";
 import AuditLogs from "./pages/AuditLogs";
 import NotFound from "./pages/NotFound";
 
@@ -23,6 +24,7 @@ const App = () => (
           <Route path="/risk-assessments" element={<RiskAssessments />} />
           <Route path="/evidence-management" element={<EvidenceManagement />} />
           <Route path="/reports" element={<Reports />} />
+          <Route path="/tasks" element={<Tasks />} />
           <Route path="/audit-logs" element={<AuditLogs />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
