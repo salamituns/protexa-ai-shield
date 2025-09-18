@@ -9,6 +9,7 @@ import EvidenceManagement from "./pages/EvidenceManagement";
 import Reports from "./pages/Reports";
 import Tasks from "./pages/Tasks";
 import AuditLogs from "./pages/AuditLogs";
+import Settings from "./pages/Settings";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
           <Route path="/reports" element={<Reports />} />
           <Route path="/tasks" element={<Tasks />} />
           <Route path="/audit-logs" element={<AuditLogs />} />
+          <Route path="/settings" element={<Settings />} />
           {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
           <Route path="*" element={<NotFound />} />
         </Routes>
