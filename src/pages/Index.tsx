@@ -4,9 +4,9 @@ import { ComplianceScore } from "@/components/ComplianceScore";
 import { RiskCard, RiskLevel } from "@/components/RiskCard";
 import { QuickActions } from "@/components/QuickActions";
 import { RecentActivity } from "@/components/RecentActivity";
-import { Bell, Search, User } from "lucide-react";
+import { UserMenu } from "@/components/UserMenu";
+import { Bell, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 
 // Mock data for dashboard
 const riskItems = [
@@ -66,16 +66,8 @@ const Index = () => {
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span>
               </Button>
               
-              <div className="flex items-center gap-3 pl-4 border-l border-border/50">
-                <Avatar className="h-9 w-9 ring-2 ring-border">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
-                    JD
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden sm:block">
-                  <div className="text-sm font-medium">John Doe</div>
-                  <div className="text-xs text-muted-foreground font-light">Compliance Officer</div>
-                </div>
+              <div className="pl-4 border-l border-border/50">
+                <UserMenu />
               </div>
             </div>
           </header>
