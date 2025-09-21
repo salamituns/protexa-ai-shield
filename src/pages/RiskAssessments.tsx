@@ -1,46 +1,30 @@
-import React, { useState } from 'react';
-import { SidebarProvider, SidebarInset, SidebarTrigger } from '@/components/ui/sidebar';
-import { AppSidebar } from '@/components/AppSidebar';
-import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
-import { Badge } from '@/components/ui/badge';
-import { Plus, FileText, TrendingUp, AlertTriangle } from 'lucide-react';
-import { AssessmentStepper } from '@/components/AssessmentStepper';
-import { QuestionCard } from '@/components/QuestionCard';
-import { ScoringPanel } from '@/components/ScoringPanel';
-import { AssessmentResults } from '@/components/AssessmentResults';
-import { PastAssessments } from '@/components/PastAssessments';
-
-type AssessmentStatus = 'not-started' | 'in-progress' | 'completed';
-
-interface Assessment {
-  id: string;
-  title: string;
-  status: AssessmentStatus;
-  progress: number;
-  score?: number;
-  date: string;
-}
-
-const mockAssessments: Assessment[] = [
-  {
-    id: '1',
-    title: 'Q4 2024 HIPAA Assessment',
-    status: 'completed',
-    progress: 100,
-    score: 87,
-    date: '2024-12-15'
-  },
-  {
-    id: '2',
-    title: 'Q3 2024 HIPAA Assessment',
-    status: 'completed',
-    progress: 100,
-    score: 92,
-    date: '2024-09-15'
-  }
-];
+import { useState } from "react";
+import { useRiskAssessments } from "@/hooks/useRiskAssessments";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/AppSidebar";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
+import { AssessmentStepper } from "@/components/AssessmentStepper";
+import { QuestionCard } from "@/components/QuestionCard";
+import { ScoringPanel } from "@/components/ScoringPanel";
+import { AssessmentResults } from "@/components/AssessmentResults";
+import { PastAssessments } from "@/components/PastAssessments";
+import { 
+  Play, 
+  Clock, 
+  Shield, 
+  CheckCircle, 
+  AlertTriangle, 
+  Plus,
+  Bell,
+  FileText,
+  Lock,
+  Users
+} from "lucide-react";
 
 export default function RiskAssessments() {
   const { assessments, loading, createAssessment, updateAssessment, getAssessment } = useRiskAssessments();
@@ -48,27 +32,33 @@ export default function RiskAssessments() {
   const [currentAssessment, setCurrentAssessment] = useState<typeof assessments[0] | null>(null);
   const [showResults, setShowResults] = useState(false);
 
-  const startNewAssessment = () => {
-    const newAssessment: Assessment = {
-      id: Date.now().toString(),
-      title: `New Assessment - ${new Date().toLocaleDateString()}`,
-      status: 'in-progress',
-      progress: 0,
-      date: new Date().toISOString()
-    };
-    setCurrentAssessment(newAssessment);
-    setActiveTab('assessment');
+  const startNewAssessment = async () => {
+    try {
+      const newAssessment = await createAssessment({
+        title: `HIPAA Risk Assessment ${new Date().getFullYear()}`,
+        assessment_type: 'hipaa',
+        status: 'in_progress'
+      });
+      setCurrentAssessment(newAssessment);
+      setActiveTab('assessment');
+      setShowResults(false);
+    } catch (error) {
+      console.error('Error creating assessment:', error);
+    }
   };
 
-  const completeAssessment = (score: number) => {
+  const completeAssessment = async (answers: any) => {
     if (currentAssessment) {
-      setCurrentAssessment({
-        ...currentAssessment,
-        status: 'completed',
-        progress: 100,
-        score
-      });
-      setShowResults(true);
+      try {
+        const completedAssessment = await updateAssessment(currentAssessment.id, {
+          answers,
+          status: 'completed'
+        });
+        setCurrentAssessment(completedAssessment);
+        setShowResults(true);
+      } catch (error) {
+        console.error('Error completing assessment:', error);
+      }
     }
   };
 
@@ -76,170 +66,264 @@ export default function RiskAssessments() {
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
-        <SidebarInset className="flex-1">
-          <div className="flex flex-col h-full">
-            {/* Header */}
-            <header className="flex items-center justify-between border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60 px-6 py-4">
-              <div className="flex items-center gap-4">
-                <SidebarTrigger />
-                <div>
-                  <h1 className="text-2xl font-semibold text-foreground">HIPAA Risk Assessment</h1>
-                  <p className="text-sm text-muted-foreground">
-                    Comprehensive compliance evaluation and gap analysis
-                  </p>
+        
+        <div className="flex-1 flex flex-col">
+          {/* Top Header */}
+          <header className="h-20 border-b bg-card/50 backdrop-blur-sm flex items-center justify-between px-8">
+            <div className="flex items-center gap-6">
+              <SidebarTrigger className="hover:bg-accent rounded-lg p-2" />
+              <div>
+                <h1 className="text-2xl font-light tracking-tight">Risk Assessments</h1>
+                <p className="text-sm text-muted-foreground font-light">Comprehensive HIPAA compliance evaluation and scoring</p>
+              </div>
+            </div>
+            
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="sm" className="relative rounded-full h-10 w-10 p-0">
+                <Bell className="h-4 w-4" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span>
+              </Button>
+              
+              <div className="flex items-center gap-3 pl-4 border-l border-border/50">
+                <Avatar className="h-9 w-9 ring-2 ring-border">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
+                    JD
+                  </AvatarFallback>
+                </Avatar>
+                <div className="hidden sm:block">
+                  <div className="text-sm font-medium">John Doe</div>
+                  <div className="text-xs text-muted-foreground font-light">Compliance Officer</div>
                 </div>
               </div>
-              <div className="flex items-center gap-3">
-                <Button 
-                  variant="outline" 
-                  onClick={() => setActiveTab('past')}
-                  className="gap-2"
-                >
-                  <FileText className="h-4 w-4" />
-                  View Past Assessments
-                </Button>
-                <Button 
-                  onClick={startNewAssessment}
-                  className="gap-2"
-                >
-                  <Plus className="h-4 w-4" />
-                  Start New Assessment
-                </Button>
-              </div>
-            </header>
+            </div>
+          </header>
 
-            {/* Main Content */}
-            <main className="flex-1 p-6">
-              <Tabs value={activeTab} onValueChange={setActiveTab} className="h-full">
-                {/* Overview Tab */}
-                <TabsContent value="new" className="mt-0 h-full">
-                  <div className="grid gap-6 h-full">
-                    {/* Stats Overview */}
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                          <CardTitle className="text-sm font-medium">Last Assessment Score</CardTitle>
-                          <TrendingUp className="h-4 w-4 text-success" />
-                        </CardHeader>
-                        <CardContent>
-                          <div className="text-2xl font-bold text-success">87%</div>
-                          <p className="text-xs text-muted-foreground">+5% from previous</p>
-                        </CardContent>
-                      </Card>
-                      
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                          <CardTitle className="text-sm font-medium">Risk Level</CardTitle>
-                          <AlertTriangle className="h-4 w-4 text-accent" />
-                        </CardHeader>
-                        <CardContent>
-                          <div className="text-2xl font-bold text-accent">Medium</div>
-                          <p className="text-xs text-muted-foreground">Requires attention</p>
-                        </CardContent>
-                      </Card>
-                      
-                      <Card>
-                        <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-3">
-                          <CardTitle className="text-sm font-medium">Next Assessment Due</CardTitle>
-                          <FileText className="h-4 w-4 text-primary" />
-                        </CardHeader>
-                        <CardContent>
-                          <div className="text-2xl font-bold">15 days</div>
-                          <p className="text-xs text-muted-foreground">Q1 2025 assessment</p>
-                        </CardContent>
-                      </Card>
-                    </div>
+          {/* Main Content */}
+          <main className="flex-1 p-8 space-y-8 overflow-auto bg-background">
+            <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
+              <TabsList className="grid w-full grid-cols-3">
+                <TabsTrigger value="new">Overview</TabsTrigger>
+                <TabsTrigger value="assessment" disabled={!currentAssessment && !loading}>Assessment</TabsTrigger>
+                <TabsTrigger value="past">Past Assessments</TabsTrigger>
+              </TabsList>
 
-                    {/* Assessment Categories Preview */}
-                    <Card className="flex-1">
-                      <CardHeader>
-                        <CardTitle>Assessment Categories</CardTitle>
-                        <p className="text-sm text-muted-foreground">
-                          HIPAA compliance evaluation across three main safeguard areas
-                        </p>
-                      </CardHeader>
-                      <CardContent>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                              <h4 className="font-medium">Administrative Safeguards</h4>
-                              <Badge variant="secondary">12 questions</Badge>
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              Policies, procedures, and workforce training requirements
-                            </p>
-                          </div>
-                          
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                              <h4 className="font-medium">Physical Safeguards</h4>
-                              <Badge variant="secondary">8 questions</Badge>
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              Physical access controls and workstation security
-                            </p>
-                          </div>
-                          
-                          <div className="space-y-3">
-                            <div className="flex items-center justify-between">
-                              <h4 className="font-medium">Technical Safeguards</h4>
-                              <Badge variant="secondary">15 questions</Badge>
-                            </div>
-                            <p className="text-sm text-muted-foreground">
-                              Technology controls and information access management
-                            </p>
-                          </div>
+              <TabsContent value="new" className="space-y-6">
+                {/* Assessment Overview */}
+                <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Total Assessments</CardTitle>
+                      <FileText className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">{assessments?.length || 0}</div>
+                      <p className="text-xs text-muted-foreground">Conducted assessments</p>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Average Score</CardTitle>
+                      <Shield className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">85%</div>
+                      <p className="text-xs text-muted-foreground">Compliance rating</p>
+                    </CardContent>
+                  </Card>
+
+                  <Card>
+                    <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+                      <CardTitle className="text-sm font-medium">Last Assessment</CardTitle>
+                      <Clock className="h-4 w-4 text-muted-foreground" />
+                    </CardHeader>
+                    <CardContent>
+                      <div className="text-2xl font-bold">30d</div>
+                      <p className="text-xs text-muted-foreground">Days ago</p>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                {/* Assessment Categories */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                  <Card className="cursor-pointer hover:shadow-md transition-all duration-200" onClick={startNewAssessment}>
+                    <CardHeader>
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-blue-100 dark:bg-blue-900">
+                          <Shield className="h-6 w-6 text-blue-600 dark:text-blue-400" />
                         </div>
-                      </CardContent>
-                    </Card>
+                        <div>
+                          <CardTitle className="text-base">Administrative Safeguards</CardTitle>
+                          <CardDescription>Policies and procedures</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center justify-between">
+                        <Badge variant="secondary">15 Questions</Badge>
+                        <Button size="sm" variant="outline">
+                          <Play className="h-3 w-3 mr-1" />
+                          Start
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="cursor-pointer hover:shadow-md transition-all duration-200" onClick={startNewAssessment}>
+                    <CardHeader>
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-green-100 dark:bg-green-900">
+                          <Lock className="h-6 w-6 text-green-600 dark:text-green-400" />
+                        </div>
+                        <div>
+                          <CardTitle className="text-base">Physical Safeguards</CardTitle>
+                          <CardDescription>Physical protection measures</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center justify-between">
+                        <Badge variant="secondary">12 Questions</Badge>
+                        <Button size="sm" variant="outline">
+                          <Play className="h-3 w-3 mr-1" />
+                          Start
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+
+                  <Card className="cursor-pointer hover:shadow-md transition-all duration-200" onClick={startNewAssessment}>
+                    <CardHeader>
+                      <div className="flex items-center gap-3">
+                        <div className="p-2 rounded-lg bg-purple-100 dark:bg-purple-900">
+                          <Users className="h-6 w-6 text-purple-600 dark:text-purple-400" />
+                        </div>
+                        <div>
+                          <CardTitle className="text-base">Technical Safeguards</CardTitle>
+                          <CardDescription>Technology controls</CardDescription>
+                        </div>
+                      </div>
+                    </CardHeader>
+                    <CardContent>
+                      <div className="flex items-center justify-between">
+                        <Badge variant="secondary">18 Questions</Badge>
+                        <Button size="sm" variant="outline">
+                          <Play className="h-3 w-3 mr-1" />
+                          Start
+                        </Button>
+                      </div>
+                    </CardContent>
+                  </Card>
+                </div>
+
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Plus className="h-5 w-5" />
+                      Start New Assessment
+                    </CardTitle>
+                    <CardDescription>
+                      Conduct a comprehensive HIPAA compliance assessment
+                    </CardDescription>
+                  </CardHeader>
+                  <CardContent>
+                    <Button onClick={startNewAssessment} className="w-full">
+                      Begin Assessment
+                    </Button>
+                  </CardContent>
+                </Card>
+              </TabsContent>
+
+              <TabsContent value="assessment" className="space-y-6">
+                {loading ? (
+                  <div className="space-y-4">
+                    <Skeleton className="h-8 w-64" />
+                    <Skeleton className="h-32 w-full" />
                   </div>
-                </TabsContent>
-
-                {/* Active Assessment Tab */}
-                <TabsContent value="assessment" className="mt-0 h-full">
-                  {currentAssessment && !showResults ? (
-                    <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 h-full">
-                      <div className="lg:col-span-2 space-y-6">
-                        <AssessmentStepper currentStep={0} />
-                        <QuestionCard 
-                          question="Do you enforce unique user identification for each person or entity accessing electronic protected health information?"
-                          reference="HIPAA §164.312(a)(2)(i)"
-                          onAnswer={(answer) => console.log(answer)}
-                        />
-                      </div>
-                      <div className="space-y-6">
-                        <ScoringPanel 
-                          adminScore={75}
-                          physicalScore={60}
-                          technicalScore={80}
-                          overallScore={72}
-                        />
-                      </div>
+                ) : currentAssessment && !showResults ? (
+                  <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
+                    <div className="lg:col-span-1">
+                      <AssessmentStepper currentStep={1} />
                     </div>
-                  ) : showResults && currentAssessment ? (
-                    <AssessmentResults 
-                      assessment={currentAssessment}
-                      onStartNew={() => {
-                        setShowResults(false);
-                        setCurrentAssessment(null);
-                        setActiveTab('new');
-                      }}
-                    />
-                  ) : (
-                    <div className="flex items-center justify-center h-full">
-                      <p className="text-muted-foreground">No active assessment</p>
+                    <div className="lg:col-span-2">
+                      <QuestionCard 
+                        question="Does your organization have a designated HIPAA Security Officer?"
+                        reference="164.308(a)(2)"
+                        onAnswer={(answers) => completeAssessment(answers)}
+                      />
                     </div>
-                  )}
-                </TabsContent>
+                    <div className="lg:col-span-1">
+                      <Card>
+                        <CardHeader>
+                          <CardTitle>Current Score</CardTitle>
+                        </CardHeader>
+                        <CardContent>
+                          <div className="text-2xl font-bold">0%</div>
+                          <p className="text-sm text-muted-foreground">Assessment in progress</p>
+                        </CardContent>
+                      </Card>
+                    </div>
+                  </div>
+                ) : currentAssessment && showResults ? (
+                  <div className="text-center space-y-4">
+                    <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
+                    <div>
+                      <h3 className="text-lg font-medium">Assessment Complete</h3>
+                      <p className="text-sm text-muted-foreground">Your assessment has been completed successfully</p>
+                    </div>
+                    <Button onClick={startNewAssessment}>Start New Assessment</Button>
+                  </div>
+                ) : (
+                  <Card>
+                    <CardContent className="flex items-center justify-center py-12">
+                      <div className="text-center space-y-2">
+                        <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
+                        <h3 className="text-lg font-medium">No Active Assessment</h3>
+                        <p className="text-sm text-muted-foreground">Start a new assessment from the Overview tab</p>
+                      </div>
+                    </CardContent>
+                  </Card>
+                )}
+              </TabsContent>
 
-                {/* Past Assessments Tab */}
-                <TabsContent value="past" className="mt-0 h-full">
-                  <PastAssessments assessments={mockAssessments} />
-                </TabsContent>
-              </Tabs>
-            </main>
-          </div>
-        </SidebarInset>
+              <TabsContent value="past" className="space-y-6">
+                {loading ? (
+                  <div className="space-y-4">
+                    {Array.from({ length: 3 }).map((_, index) => (
+                      <Card key={index}>
+                        <CardContent className="p-6">
+                          <div className="flex items-center space-x-4">
+                            <Skeleton className="h-12 w-12 rounded-full" />
+                            <div className="space-y-2">
+                              <Skeleton className="h-4 w-[250px]" />
+                              <Skeleton className="h-4 w-[200px]" />
+                            </div>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="space-y-4">
+                    {Array.from({ length: 3 }).map((_, index) => (
+                      <Card key={index}>
+                        <CardContent className="p-6">
+                          <div className="flex items-center justify-between">
+                            <div className="space-y-1">
+                              <div className="font-medium">HIPAA Assessment #{index + 1}</div>
+                              <div className="text-sm text-muted-foreground">Completed assessment</div>
+                            </div>
+                            <Badge variant="outline">Completed</Badge>
+                          </div>
+                        </CardContent>
+                      </Card>
+                    ))}
+                  </div>
+                )}
+              </TabsContent>
+            </Tabs>
+          </main>
+        </div>
       </div>
     </SidebarProvider>
   );

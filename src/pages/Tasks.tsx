@@ -421,7 +421,6 @@ export default function Tasks() {
                     <TableBody>
                       {filteredTasks.map((task) => {
                         const PriorityIcon = priorityConfig[task.priority].icon;
-                        const ModuleIcon = moduleConfig[task.module].icon;
                         
                         return (
                           <TableRow 
@@ -439,8 +438,8 @@ export default function Tasks() {
                             </TableCell>
                             <TableCell>
                               <div className="space-y-1">
-                                <div className="font-medium">{task.assignedTo}</div>
-                                <div className="text-sm text-muted-foreground">{task.assignedToRole}</div>
+                                <div className="font-medium">{task.assigned_to || 'Unassigned'}</div>
+                                <div className="text-sm text-muted-foreground">Staff</div>
                               </div>
                             </TableCell>
                             <TableCell>
@@ -451,7 +450,7 @@ export default function Tasks() {
                             </TableCell>
                             <TableCell>
                               <div className="text-sm">
-                                {format(task.dueDate, "MMM dd, yyyy")}
+                                {task.due_date ? format(new Date(task.due_date), "MMM dd, yyyy") : 'No due date'}
                               </div>
                             </TableCell>
                             <TableCell>
@@ -461,8 +460,8 @@ export default function Tasks() {
                             </TableCell>
                             <TableCell>
                               <div className="flex items-center gap-2">
-                                <ModuleIcon className="h-4 w-4 text-muted-foreground" />
-                                <span className="text-sm">{moduleConfig[task.module].label}</span>
+                                <FileText className="h-4 w-4 text-muted-foreground" />
+                                <span className="text-sm">General</span>
                               </div>
                             </TableCell>
                           </TableRow>
@@ -521,8 +520,8 @@ export default function Tasks() {
                   <div>
                     <Label className="text-sm font-medium">Assigned To</Label>
                     <div className="mt-1">
-                      <div className="font-medium">{selectedTask.assignedTo}</div>
-                      <div className="text-sm text-muted-foreground">{selectedTask.assignedToRole}</div>
+                      <div className="font-medium">{selectedTask.assigned_to || 'Unassigned'}</div>
+                      <div className="text-sm text-muted-foreground">Staff</div>
                     </div>
                   </div>
                   
@@ -540,7 +539,7 @@ export default function Tasks() {
                   <div>
                     <Label className="text-sm font-medium">Due Date</Label>
                     <div className="mt-1 font-medium">
-                      {format(selectedTask.dueDate, "MMMM dd, yyyy")}
+                      {selectedTask.due_date ? format(new Date(selectedTask.due_date), "MMMM dd, yyyy") : 'No due date set'}
                     </div>
                   </div>
                   
@@ -557,11 +556,8 @@ export default function Tasks() {
                 <div>
                   <Label className="text-sm font-medium">Module</Label>
                   <div className="mt-1 flex items-center gap-2">
-                    {(() => {
-                      const ModuleIcon = moduleConfig[selectedTask.module].icon;
-                      return <ModuleIcon className="h-4 w-4 text-muted-foreground" />;
-                    })()}
-                    <span>{moduleConfig[selectedTask.module].label}</span>
+                    <FileText className="h-4 w-4 text-muted-foreground" />
+                    <span>General Task</span>
                   </div>
                 </div>
 

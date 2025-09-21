@@ -11,14 +11,19 @@ import { Upload, X, FileText, Sparkles } from "lucide-react";
 
 interface EvidenceUploadProps {
   onSuccess: (evidence: {
-    fileName: string;
-    category: string;
-    uploadedBy: string;
-    uploadDate: string;
-    tags: string[];
-    hipaaSection: string;
-    fileSize: string;
-    status: "active" | "archived" | "pending";
+    id: string;
+    title: string;
+    description?: string;
+    file_url?: string;
+    file_name?: string;
+    file_size?: number;
+    file_type?: string;
+    tags?: string[];
+    category?: string;
+    uploaded_by?: string;
+    task_id?: string;
+    created_at: string;
+    updated_at: string;
   }) => void;
 }
 
@@ -160,14 +165,17 @@ export const EvidenceUpload = ({ onSuccess }: EvidenceUploadProps) => {
       setProgress(100);
       
       onSuccess({
-        fileName: file.name,
+        id: Date.now().toString(),
+        title: file.name,
+        description: `Uploaded ${file.name}`,
+        file_name: file.name,
+        file_size: file.size,
+        file_type: file.type,
         category: metadata.category,
-        uploadedBy: "Current User", // In real app, get from auth
-        uploadDate: new Date().toISOString().split('T')[0],
+        uploaded_by: "Current User", // In real app, get from auth
         tags: metadata.tags,
-        hipaaSection: metadata.hipaaSection,
-        fileSize: `${(file.size / 1024 / 1024).toFixed(1)} MB`,
-        status: "active"
+        created_at: new Date().toISOString(),
+        updated_at: new Date().toISOString()
       });
 
       toast({

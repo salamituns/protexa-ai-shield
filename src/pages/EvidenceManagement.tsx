@@ -1,70 +1,29 @@
 import { useState } from "react";
 import { useEvidence } from "@/hooks/useEvidence";
+import { Skeleton } from "@/components/ui/skeleton";
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
+import { AppSidebar } from "@/components/AppSidebar";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Badge } from "@/components/ui/badge";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Upload, FolderPlus, Search, Filter, Grid, List, FileText, Calendar, User, Tag } from "lucide-react";
-import { AppSidebar } from "@/components/AppSidebar";
-import { SidebarProvider } from "@/components/ui/sidebar";
+import { Badge } from "@/components/ui/badge";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EvidenceUpload } from "@/components/EvidenceUpload";
 import { EvidenceDetail } from "@/components/EvidenceDetail";
-
-interface Evidence {
-  id: string;
-  fileName: string;
-  category: string;
-  uploadedBy: string;
-  uploadDate: string;
-  tags: string[];
-  hipaaSection: string;
-  version: number;
-  fileSize: string;
-  status: "active" | "archived" | "pending";
-}
-
-const mockEvidence: Evidence[] = [
-  {
-    id: "1",
-    fileName: "Access_Control_Policy.pdf",
-    category: "Policy Document",
-    uploadedBy: "Admin",
-    uploadDate: "2025-01-13",
-    tags: ["Access Control", "HIPAA", "Security"],
-    hipaaSection: "§164.312(a)(2)(i)",
-    version: 3,
-    fileSize: "2.4 MB",
-    status: "active"
-  },
-  {
-    id: "2",
-    fileName: "HIPAA_Training_Log.xlsx",
-    category: "Training Records",
-    uploadedBy: "HR Manager",
-    uploadDate: "2025-01-12",
-    tags: ["Training", "Staff Records", "Compliance"],
-    hipaaSection: "§164.308(a)(5)",
-    version: 1,
-    fileSize: "1.2 MB",
-    status: "active"
-  },
-  {
-    id: "3",
-    fileName: "Firewall_Audit.log",
-    category: "Security Logs",
-    uploadedBy: "IT Lead",
-    uploadDate: "2025-01-10",
-    tags: ["Security", "Audit", "Network"],
-    hipaaSection: "§164.312(a)(1)",
-    version: 1,
-    fileSize: "856 KB",
-    status: "active"
-  }
-];
+import { 
+  Search, 
+  Filter,
+  Upload,
+  FolderPlus,
+  Grid3X3,
+  List,
+  FileText,
+  Bell
+} from "lucide-react";
+import { format } from "date-fns";
 
 export default function EvidenceManagement() {
   const { evidence, loading, fetchEvidence, createEvidence, updateEvidence, deleteEvidence } = useEvidence();
@@ -94,205 +53,258 @@ export default function EvidenceManagement() {
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
-        <main className="flex-1 p-8">
-          {/* Header */}
-          <div className="flex justify-between items-center mb-8">
-            <div>
-              <h1 className="text-3xl font-semibold text-foreground">Evidence Management</h1>
-              <p className="text-muted-foreground mt-2">Centralized repository for HIPAA compliance documentation</p>
+        
+        <div className="flex-1 flex flex-col">
+          {/* Top Header */}
+          <header className="h-20 border-b bg-card/50 backdrop-blur-sm flex items-center justify-between px-8">
+            <div className="flex items-center gap-6">
+              <SidebarTrigger className="hover:bg-accent rounded-lg p-2" />
+              <div>
+                <h1 className="text-2xl font-light tracking-tight">Evidence Management</h1>
+                <p className="text-sm text-muted-foreground font-light">Centralized repository for HIPAA compliance documentation</p>
+              </div>
             </div>
-            <div className="flex gap-3">
-              <Button onClick={() => setShowUploadModal(true)} className="gap-2">
-                <Upload className="h-4 w-4" />
-                Upload Evidence
+            
+            <div className="flex items-center gap-4">
+              <Button variant="ghost" size="sm" className="relative rounded-full h-10 w-10 p-0">
+                <Bell className="h-4 w-4" />
+                <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span>
               </Button>
-              <Button variant="outline" className="gap-2">
-                <FolderPlus className="h-4 w-4" />
-                Add Folder
-              </Button>
-            </div>
-          </div>
-
-          {/* Search and Filters */}
-          <Card className="mb-6">
-            <CardContent className="p-4">
-              <div className="flex flex-col md:flex-row gap-4">
-                <div className="relative flex-1">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                  <Input
-                    placeholder="Search by filename, tags, or HIPAA section..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10"
-                  />
-                </div>
-                <Select value={selectedCategory} onValueChange={setSelectedCategory}>
-                  <SelectTrigger className="w-full md:w-[200px]">
-                    <SelectValue placeholder="All Categories" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Categories</SelectItem>
-                    {categories.map(category => (
-                      <SelectItem key={category} value={category}>{category}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-                <div className="flex gap-2">
-                  <Button
-                    variant={viewMode === "table" ? "default" : "outline"}
-                    size="icon"
-                    onClick={() => setViewMode("table")}
-                  >
-                    <List className="h-4 w-4" />
-                  </Button>
-                  <Button
-                    variant={viewMode === "grid" ? "default" : "outline"}
-                    size="icon"
-                    onClick={() => setViewMode("grid")}
-                  >
-                    <Grid className="h-4 w-4" />
-                  </Button>
+              
+              <div className="flex items-center gap-3 pl-4 border-l border-border/50">
+                <Avatar className="h-9 w-9 ring-2 ring-border">
+                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
+                    JD
+                  </AvatarFallback>
+                </Avatar>
+                <div className="hidden sm:block">
+                  <div className="text-sm font-medium">John Doe</div>
+                  <div className="text-xs text-muted-foreground font-light">Compliance Officer</div>
                 </div>
               </div>
-            </CardContent>
-          </Card>
-
-          {/* Evidence Repository */}
-          {viewMode === "table" ? (
-            <Card>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>File Name</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead>Uploaded By</TableHead>
-                    <TableHead>Date</TableHead>
-                    <TableHead>HIPAA Section</TableHead>
-                    <TableHead>Tags</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {filteredEvidence.map((item) => (
-                    <TableRow 
-                      key={item.id} 
-                      className="cursor-pointer hover:bg-muted/50"
-                      onClick={() => setSelectedEvidence(item)}
-                    >
-                      <TableCell className="font-medium">
-                        <div className="flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-primary" />
-                          {item.fileName}
-                        </div>
-                      </TableCell>
-                      <TableCell>{item.category}</TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <User className="h-3 w-3" />
-                          {item.uploadedBy}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex items-center gap-2">
-                          <Calendar className="h-3 w-3" />
-                          {new Date(item.uploadDate).toLocaleDateString()}
-                        </div>
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs">
-                          {item.hipaaSection}
-                        </Badge>
-                      </TableCell>
-                      <TableCell>
-                        <div className="flex gap-1 flex-wrap">
-                          {item.tags.slice(0, 2).map((tag, idx) => (
-                            <Badge key={idx} variant="secondary" className="text-xs">
-                              {tag}
-                            </Badge>
-                          ))}
-                          {item.tags.length > 2 && (
-                            <Badge variant="secondary" className="text-xs">
-                              +{item.tags.length - 2}
-                            </Badge>
-                          )}
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </Card>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-              {filteredEvidence.map((item) => (
-                <Card 
-                  key={item.id} 
-                  className="cursor-pointer hover:shadow-lg transition-shadow"
-                  onClick={() => setSelectedEvidence(item)}
-                >
-                  <CardHeader className="pb-3">
-                    <div className="flex items-center gap-2">
-                      <FileText className="h-5 w-5 text-primary" />
-                      <CardTitle className="text-sm truncate">{item.fileName}</CardTitle>
-                    </div>
-                  </CardHeader>
-                  <CardContent>
-                    <div className="space-y-3">
-                      <div>
-                        <p className="text-xs text-muted-foreground">Category</p>
-                        <p className="text-sm font-medium">{item.category}</p>
-                      </div>
-                      <div className="flex justify-between text-xs text-muted-foreground">
-                        <span>{item.uploadedBy}</span>
-                        <span>{new Date(item.uploadDate).toLocaleDateString()}</span>
-                      </div>
-                      <div className="flex gap-1 flex-wrap">
-                        {item.tags.slice(0, 2).map((tag, idx) => (
-                          <Badge key={idx} variant="secondary" className="text-xs">
-                            {tag}
-                          </Badge>
-                        ))}
-                        {item.tags.length > 2 && (
-                          <Badge variant="secondary" className="text-xs">
-                            +{item.tags.length - 2}
-                          </Badge>
-                        )}
-                      </div>
-                      <Badge variant="outline" className="text-xs w-fit">
-                        {item.hipaaSection}
-                      </Badge>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))}
             </div>
-          )}
+          </header>
 
-          {/* Upload Modal */}
-          <Dialog open={showUploadModal} onOpenChange={setShowUploadModal}>
-            <DialogContent className="max-w-2xl">
-              <DialogHeader>
-                <DialogTitle>Upload Evidence</DialogTitle>
-              </DialogHeader>
-              <EvidenceUpload onSuccess={handleUploadSuccess} />
-            </DialogContent>
-          </Dialog>
+          {/* Main Content */}
+          <main className="flex-1 p-8 space-y-8 overflow-auto bg-background">
+            {/* Header Actions */}
+            <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+              <div className="flex items-center gap-4">
+                <Button onClick={() => setIsUploadOpen(true)} className="gap-2">
+                  <Upload className="h-4 w-4" />
+                  Upload Evidence
+                </Button>
+                <Button variant="outline" className="gap-2">
+                  <FolderPlus className="h-4 w-4" />
+                  New Category
+                </Button>
+              </div>
+              
+              <div className="flex items-center gap-2">
+                <Button
+                  variant={viewMode === 'table' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('table')}
+                >
+                  <List className="h-4 w-4" />
+                </Button>
+                <Button
+                  variant={viewMode === 'grid' ? 'default' : 'outline'}
+                  size="sm"
+                  onClick={() => setViewMode('grid')}
+                >
+                  <Grid3X3 className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
 
-          {/* Evidence Detail Modal */}
-          {selectedEvidence && (
-            <EvidenceDetail
-              evidence={selectedEvidence}
-              onClose={() => setSelectedEvidence(null)}
-              onUpdate={(updated) => {
-                setEvidence(prev => prev.map(item => 
-                  item.id === updated.id ? updated : item
-                ));
-                setSelectedEvidence(updated);
-              }}
-            />
-          )}
-        </main>
+            {/* Filters */}
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <Filter className="h-5 w-5" />
+                  Filters
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="flex flex-col sm:flex-row gap-4">
+                  <div className="relative flex-1">
+                    <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
+                    <Input
+                      placeholder="Search evidence..."
+                      value={searchTerm}
+                      onChange={(e) => setSearchTerm(e.target.value)}
+                      className="pl-10"
+                    />
+                  </div>
+                  
+                  <Select value={selectedCategory} onValueChange={setSelectedCategory}>
+                    <SelectTrigger className="w-full sm:w-48">
+                      <SelectValue placeholder="Category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">All Categories</SelectItem>
+                      {categories.map(category => (
+                        <SelectItem key={category} value={category}>{category}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </CardContent>
+            </Card>
+
+            {/* Evidence Repository */}
+            <Card>
+              <CardHeader>
+                <CardTitle>Evidence Repository</CardTitle>
+                <CardDescription>
+                  {loading ? 'Loading...' : `${filteredEvidence.length} evidence items found`}
+                </CardDescription>
+              </CardHeader>
+              <CardContent>
+                {loading ? (
+                  <div className="space-y-3">
+                    {Array.from({ length: 5 }).map((_, index) => (
+                      <div key={index} className="flex items-center space-x-4">
+                        <Skeleton className="h-12 w-12 rounded-full" />
+                        <div className="space-y-2">
+                          <Skeleton className="h-4 w-[250px]" />
+                          <Skeleton className="h-4 w-[200px]" />
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                ) : viewMode === 'table' ? (
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>File Name</TableHead>
+                        <TableHead>Category</TableHead>
+                        <TableHead>Uploaded By</TableHead>
+                        <TableHead>Tags</TableHead>
+                        <TableHead>Upload Date</TableHead>
+                        <TableHead>Status</TableHead>
+                        <TableHead>Size</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {filteredEvidence.map((item) => (
+                        <TableRow key={item.id} className="cursor-pointer hover:bg-muted/50" onClick={() => setSelectedEvidence(item)}>
+                          <TableCell className="font-medium">{item.file_name || item.title}</TableCell>
+                          <TableCell>
+                            <Badge variant="secondary">{item.category}</Badge>
+                          </TableCell>
+                          <TableCell>{item.uploaded_by || 'System'}</TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap gap-1">
+                              {item.tags?.map(tag => (
+                                <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                              ))}
+                            </div>
+                          </TableCell>
+                          <TableCell>{item.created_at ? format(new Date(item.created_at), "MMM dd, yyyy") : 'N/A'}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline">Active</Badge>
+                          </TableCell>
+                          <TableCell>{item.file_size ? `${Math.round(item.file_size / 1024)} KB` : 'N/A'}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                ) : (
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                    {filteredEvidence.map((item) => (
+                      <div
+                        key={item.id}
+                        onClick={() => setSelectedEvidence(item)}
+                        className="p-6 rounded-xl bg-card border border-border hover:shadow-md transition-all duration-200 cursor-pointer"
+                      >
+                        <div className="flex items-start justify-between mb-4">
+                          <div className="flex items-center gap-3">
+                            <FileText className="h-8 w-8 text-primary" />
+                            <div>
+                              <h3 className="font-medium text-sm">{item.file_name || item.title}</h3>
+                              <p className="text-xs text-muted-foreground mt-1">{item.category}</p>
+                            </div>
+                          </div>
+                          <Badge variant="secondary" className="text-xs">{item.category}</Badge>
+                        </div>
+                        
+                        <div className="space-y-2 text-xs text-muted-foreground">
+                          <div className="flex justify-between">
+                            <span>Uploaded by:</span>
+                            <span>{item.uploaded_by || 'System'}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Date:</span>
+                            <span>{item.created_at ? format(new Date(item.created_at), "MMM dd, yyyy") : 'N/A'}</span>
+                          </div>
+                          <div className="flex justify-between">
+                            <span>Size:</span>
+                            <span>{item.file_size ? `${Math.round(item.file_size / 1024)} KB` : 'N/A'}</span>
+                          </div>
+                        </div>
+                        
+                        <div className="flex flex-wrap gap-1 mt-4">
+                          {item.tags?.slice(0, 3).map(tag => (
+                            <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                          ))}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </main>
+        </div>
+
+        {/* Upload Modal */}
+        <Dialog open={isUploadOpen} onOpenChange={setIsUploadOpen}>
+          <DialogContent className="max-w-2xl">
+            <DialogHeader>
+              <DialogTitle>Upload Evidence</DialogTitle>
+              <DialogDescription>Upload compliance documentation for HIPAA audit trail</DialogDescription>
+            </DialogHeader>
+            <EvidenceUpload onSuccess={handleUploadSuccess} />
+          </DialogContent>
+        </Dialog>
+
+        {/* Evidence Detail Modal */}
+        <Dialog open={!!selectedEvidence} onOpenChange={() => setSelectedEvidence(null)}>
+          <DialogContent className="max-w-4xl max-h-[80vh] overflow-auto">
+            {selectedEvidence && (
+              <div className="p-6">
+                <h2 className="text-lg font-semibold mb-4">{selectedEvidence.title}</h2>
+                <div className="space-y-4">
+                  <div>
+                    <strong>Category:</strong> {selectedEvidence.category}
+                  </div>
+                  <div>
+                    <strong>File Name:</strong> {selectedEvidence.file_name || selectedEvidence.title}
+                  </div>
+                  <div>
+                    <strong>Uploaded By:</strong> {selectedEvidence.uploaded_by || 'System'}
+                  </div>
+                  <div>
+                    <strong>Upload Date:</strong> {selectedEvidence.created_at ? format(new Date(selectedEvidence.created_at), "PPP") : 'N/A'}
+                  </div>
+                  {selectedEvidence.tags && (
+                    <div>
+                      <strong>Tags:</strong>
+                      <div className="flex flex-wrap gap-1 mt-1">
+                        {selectedEvidence.tags.map(tag => (
+                          <Badge key={tag} variant="outline" className="text-xs">{tag}</Badge>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+          </DialogContent>
+        </Dialog>
       </div>
     </SidebarProvider>
   );
-};
-
+}
