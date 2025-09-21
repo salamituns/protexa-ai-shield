@@ -1,6 +1,8 @@
 import { FileCheck, Upload, BarChart3, Shield, Zap } from "lucide-react";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { useNavigate } from "react-router-dom";
+import { useToast } from "@/hooks/use-toast";
 
 const quickActions = [
   {
@@ -30,9 +32,29 @@ const quickActions = [
 ];
 
 export function QuickActions() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
+
   const handleAction = (action: string) => {
-    // TODO: Implement navigation or action handling
-    console.log(`Executing action: ${action}`);
+    switch (action) {
+      case 'assessment':
+        navigate('/risk-assessments');
+        break;
+      case 'upload':
+        navigate('/evidence-management');
+        break;
+      case 'report':
+        navigate('/reports');
+        break;
+      case 'training':
+        toast({
+          title: "Coming Soon",
+          description: "Security training modules will be available in the next update.",
+        });
+        break;
+      default:
+        console.log(`Unknown action: ${action}`);
+    }
   };
 
   return (
