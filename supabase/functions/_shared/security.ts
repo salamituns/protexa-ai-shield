@@ -15,10 +15,14 @@ export interface ValidationError {
 }
 
 export class SecurityValidator {
-  private supabase: any;
+  private _supabase: any;
 
   constructor(supabaseUrl: string, supabaseKey: string) {
-    this.supabase = createClient(supabaseUrl, supabaseKey);
+    this._supabase = createClient(supabaseUrl, supabaseKey);
+  }
+
+  get supabase() {
+    return this._supabase;
   }
 
   // Authenticate and get user context
@@ -30,7 +34,7 @@ export class SecurityValidator {
       throw new Error('Missing or invalid authorization header');
     }
 
-    const { data: { user }, error: authError } = await this.supabase.auth.getUser(
+    const { data: { user }, error: authError } = await this._supabase.auth.getUser(
       authHeader.replace('Bearer ', '')
     );
 
@@ -39,7 +43,7 @@ export class SecurityValidator {
     }
 
     // Get user role
-    const { data: userRole } = await this.supabase
+    const { data: userRole } = await this._supabase
       .from('user_roles')
       .select('role')
       .eq('user_id', user.id)
@@ -136,7 +140,7 @@ export class SecurityValidator {
     const duration = endTime - context.startTime;
 
     try {
-      await this.supabase.rpc('log_audit_event_enhanced', {
+      await this._supabase.rpc('log_audit_event_enhanced', {
         p_action: action,
         p_resource_type: resourceType,
         p_resource_id: resourceId,

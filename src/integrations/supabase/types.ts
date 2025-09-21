@@ -313,6 +313,19 @@ export type Database = {
         }
         Returns: string
       }
+      log_audit_event_enhanced: {
+        Args: {
+          p_action: string
+          p_details?: Json
+          p_ip_address?: string
+          p_resource_id?: string
+          p_resource_type?: string
+          p_user_agent?: string
+          p_user_email?: string
+          p_user_id?: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       app_role: "admin" | "compliance_officer" | "staff" | "auditor"

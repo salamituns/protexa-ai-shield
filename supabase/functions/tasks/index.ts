@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { SecurityValidator } from '../_shared/security.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -11,31 +11,20 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const validator = new SecurityValidator(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  );
+
+  let context;
   try {
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
+    // Authenticate and get security context
+    context = await validator.authenticateRequest(req);
+  } catch (error) {
+    return validator.createErrorResponse(error.message, 401, corsHeaders);
+  }
 
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Missing authorization header' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    // Get user from JWT
-    const { data: { user }, error: authError } = await supabase.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    );
-
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Invalid token' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
+  try {
 
     const url = new URL(req.url);
     const method = req.method;
@@ -45,37 +34,40 @@ serve(async (req) => {
     switch (method) {
       case 'GET':
         if (taskId && taskId !== 'tasks') {
+          // Validate taskId format
+          if (!validator.validateUUID(taskId)) {
+            return validator.createErrorResponse('Invalid task ID format', 400, corsHeaders);
+          }
+
           // Get single task
-          const { data: task, error } = await supabase
+          const { data: task, error } = await validator.supabase
             .from('tasks')
             .select('*')
             .eq('id', taskId)
             .single();
 
           if (error) {
-            return new Response(JSON.stringify({ error: error.message }), {
-              status: 404,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            });
+            await validator.logAuditEvent(context, 'task_read_failed', 'task', taskId, { error: error.message }, false, error.message);
+            return validator.createErrorResponse(error.message, 404, corsHeaders);
           }
 
+          await validator.logAuditEvent(context, 'task_read', 'task', taskId);
           return new Response(JSON.stringify(task), {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         } else {
           // Get all tasks (filtered by RLS)
-          const { data: tasks, error } = await supabase
+          const { data: tasks, error } = await validator.supabase
             .from('tasks')
             .select('*')
             .order('created_at', { ascending: false });
 
           if (error) {
-            return new Response(JSON.stringify({ error: error.message }), {
-              status: 500,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            });
+            await validator.logAuditEvent(context, 'tasks_list_failed', 'task', undefined, { error: error.message }, false, error.message);
+            return validator.createErrorResponse(error.message, 500, corsHeaders);
           }
 
+          await validator.logAuditEvent(context, 'tasks_listed', 'task', undefined, { count: tasks.length });
           return new Response(JSON.stringify(tasks), {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
@@ -84,27 +76,41 @@ serve(async (req) => {
       case 'POST':
         const taskData = await req.json();
         
-        // Log audit event
-        await supabase.rpc('log_audit_event', {
-          p_action: 'task_created',
-          p_resource_type: 'task',
-          p_details: { title: taskData.title }
-        });
+        // Validate required fields
+        const validationErrors = validator.validateRequired(taskData, ['title']);
+        validationErrors.push(...validator.validateStringLength(taskData, 'title', 1, 255));
+        
+        if (taskData.description) {
+          validationErrors.push(...validator.validateStringLength(taskData, 'description', 0, 2000));
+        }
+        
+        if (validationErrors.length > 0) {
+          await validator.logAuditEvent(context, 'task_create_failed', 'task', undefined, { errors: validationErrors }, false, 'Validation failed');
+          return validator.createErrorResponse(`Validation failed: ${validationErrors.map(e => e.message).join(', ')}`, 400, corsHeaders);
+        }
 
-        const { data: newTask, error: createError } = await supabase
+        // Sanitize inputs
+        const sanitizedData = {
+          ...taskData,
+          title: validator.sanitizeString(taskData.title),
+          description: taskData.description ? validator.sanitizeString(taskData.description) : null
+        };
+        
+        // Log audit event
+        await validator.logAuditEvent(context, 'task_created', 'task', undefined, { title: sanitizedData.title });
+
+        const { data: newTask, error: createError } = await validator.supabase
           .from('tasks')
           .insert([{
-            ...taskData,
-            created_by: user.id
+            ...sanitizedData,
+            created_by: context.user.id
           }])
           .select()
           .single();
 
         if (createError) {
-          return new Response(JSON.stringify({ error: createError.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          await validator.logAuditEvent(context, 'task_create_failed', 'task', undefined, { error: createError.message }, false, createError.message);
+          return validator.createErrorResponse(createError.message, 500, corsHeaders);
         }
 
         return new Response(JSON.stringify(newTask), {
@@ -113,17 +119,29 @@ serve(async (req) => {
         });
 
       case 'PATCH':
+        if (!validator.validateUUID(taskId)) {
+          return validator.createErrorResponse('Invalid task ID format', 400, corsHeaders);
+        }
+
         const updateData = await req.json();
         
+        // Validate and sanitize update data
+        if (updateData.title) {
+          const titleErrors = validator.validateStringLength(updateData, 'title', 1, 255);
+          if (titleErrors.length > 0) {
+            return validator.createErrorResponse(`Validation failed: ${titleErrors.map(e => e.message).join(', ')}`, 400, corsHeaders);
+          }
+          updateData.title = validator.sanitizeString(updateData.title);
+        }
+        
+        if (updateData.description) {
+          updateData.description = validator.sanitizeString(updateData.description);
+        }
+        
         // Log audit event
-        await supabase.rpc('log_audit_event', {
-          p_action: 'task_updated',
-          p_resource_type: 'task',
-          p_resource_id: taskId,
-          p_details: updateData
-        });
+        await validator.logAuditEvent(context, 'task_updated', 'task', taskId, updateData);
 
-        const { data: updatedTask, error: updateError } = await supabase
+        const { data: updatedTask, error: updateError } = await validator.supabase
           .from('tasks')
           .update(updateData)
           .eq('id', taskId)
@@ -131,10 +149,8 @@ serve(async (req) => {
           .single();
 
         if (updateError) {
-          return new Response(JSON.stringify({ error: updateError.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          await validator.logAuditEvent(context, 'task_update_failed', 'task', taskId, { error: updateError.message }, false, updateError.message);
+          return validator.createErrorResponse(updateError.message, 500, corsHeaders);
         }
 
         return new Response(JSON.stringify(updatedTask), {
@@ -142,23 +158,21 @@ serve(async (req) => {
         });
 
       case 'DELETE':
-        // Log audit event
-        await supabase.rpc('log_audit_event', {
-          p_action: 'task_deleted',
-          p_resource_type: 'task',
-          p_resource_id: taskId
-        });
+        if (!validator.validateUUID(taskId)) {
+          return validator.createErrorResponse('Invalid task ID format', 400, corsHeaders);
+        }
 
-        const { error: deleteError } = await supabase
+        // Log audit event
+        await validator.logAuditEvent(context, 'task_deleted', 'task', taskId);
+
+        const { error: deleteError } = await validator.supabase
           .from('tasks')
           .delete()
           .eq('id', taskId);
 
         if (deleteError) {
-          return new Response(JSON.stringify({ error: deleteError.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          await validator.logAuditEvent(context, 'task_delete_failed', 'task', taskId, { error: deleteError.message }, false, deleteError.message);
+          return validator.createErrorResponse(deleteError.message, 500, corsHeaders);
         }
 
         return new Response(JSON.stringify({ success: true }), {
@@ -166,16 +180,14 @@ serve(async (req) => {
         });
 
       default:
-        return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-          status: 405,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+        await validator.logAuditEvent(context, 'invalid_method', 'task', undefined, { method: req.method }, false, 'Method not allowed');
+        return validator.createErrorResponse('Method not allowed', 405, corsHeaders);
     }
   } catch (error) {
     console.error('Error in tasks function:', error);
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    if (context) {
+      await validator.logAuditEvent(context, 'task_operation_failed', 'task', undefined, { error: error.message }, false, error.message);
+    }
+    return validator.createErrorResponse(error.message, 500, corsHeaders);
   }
 });
