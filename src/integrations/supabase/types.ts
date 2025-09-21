@@ -53,6 +53,54 @@ export type Database = {
         }
         Relationships: []
       }
+      background_jobs: {
+        Row: {
+          completed_at: string | null
+          created_at: string
+          error_message: string | null
+          id: string
+          job_type: string
+          max_retries: number
+          payload: Json | null
+          priority: number
+          retry_count: number
+          scheduled_at: string
+          started_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          job_type: string
+          max_retries?: number
+          payload?: Json | null
+          priority?: number
+          retry_count?: number
+          scheduled_at?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          completed_at?: string | null
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          job_type?: string
+          max_retries?: number
+          payload?: Json | null
+          priority?: number
+          retry_count?: number
+          scheduled_at?: string
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       evidence: {
         Row: {
           category: string | null
@@ -297,6 +345,15 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      enqueue_job: {
+        Args: {
+          p_job_type: string
+          p_payload?: Json
+          p_priority?: number
+          p_scheduled_at?: string
+        }
+        Returns: string
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
@@ -325,6 +382,10 @@ export type Database = {
           p_user_id?: string
         }
         Returns: string
+      }
+      update_job_status: {
+        Args: { p_error_message?: string; p_job_id: string; p_status: string }
+        Returns: undefined
       }
     }
     Enums: {
