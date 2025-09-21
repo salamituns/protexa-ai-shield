@@ -9,57 +9,14 @@ import { ReportsList } from "@/components/ReportsList";
 import { ReportWizard } from "@/components/ReportWizard";
 import { ReportViewer } from "@/components/ReportViewer";
 import { ExecutiveSummary } from "@/components/ExecutiveSummary";
-
-// Mock data for reports
-const mockReports = [
-  {
-    id: "1",
-    name: "HIPAA Risk Assessment Q3 2025",
-    type: "Assessment",
-    createdOn: "09/12/25",
-    createdBy: "John Doe",
-    status: "Completed",
-    score: 74,
-    categories: {
-      administrative: 68,
-      physical: 59,
-      technical: 88
-    }
-  },
-  {
-    id: "2", 
-    name: "HIPAA Compliance Executive Summary",
-    type: "Executive",
-    createdOn: "09/01/25",
-    createdBy: "Jane Smith",
-    status: "Completed",
-    score: 78,
-    categories: {
-      administrative: 75,
-      physical: 72,
-      technical: 85
-    }
-  },
-  {
-    id: "3",
-    name: "Security Safeguards Review",
-    type: "Technical", 
-    createdOn: "08/15/25",
-    createdBy: "Mike Johnson",
-    status: "Completed",
-    score: 82,
-    categories: {
-      administrative: 80,
-      physical: 78,
-      technical: 88
-    }
-  }
-];
+import { useReports } from "@/hooks/useReports";
+import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Reports() {
   const [showWizard, setShowWizard] = useState(false);
   const [selectedReport, setSelectedReport] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("repository");
+  const { reports, loading, createReport } = useReports();
 
   const handleStartNewReport = () => {
     setShowWizard(true);
@@ -71,12 +28,30 @@ export default function Reports() {
     setActiveTab("viewer");
   };
 
-  const handleWizardComplete = () => {
+  const handleWizardComplete = async (reportData: {
+    title: string;
+    type: string;
+    content?: any;
+  }) => {
+    await createReport({
+      title: reportData.title,
+      report_type: reportData.type,
+      content: reportData.content,
+    });
     setShowWizard(false);
     setActiveTab("repository");
   };
 
-  const selectedReportData = mockReports.find(r => r.id === selectedReport);
+  const selectedReportData = reports.find(r => r.id === selectedReport) ? {
+    id: reports.find(r => r.id === selectedReport)!.id,
+    name: reports.find(r => r.id === selectedReport)!.title,
+    type: reports.find(r => r.id === selectedReport)!.report_type,
+    createdOn: new Date(reports.find(r => r.id === selectedReport)!.created_at).toLocaleDateString(),
+    createdBy: "System",
+    status: reports.find(r => r.id === selectedReport)!.status === 'completed' ? 'Completed' : 'Draft',
+    score: 75,
+    categories: { administrative: 70, physical: 75, technical: 80 }
+  } : null;
 
   return (
     <SidebarProvider>
@@ -133,10 +108,26 @@ export default function Reports() {
               </TabsList>
 
               <TabsContent value="repository" className="mt-8">
-                <ReportsList 
-                  reports={mockReports} 
-                  onViewReport={handleViewReport}
-                />
+                {loading ? (
+                  <div className="space-y-4">
+                    {[...Array(3)].map((_, i) => (
+                      <Skeleton key={i} className="h-20 w-full" />
+                    ))}
+                  </div>
+                ) : (
+                  <ReportsList 
+                    reports={reports.map(report => ({
+                      id: report.id,
+                      name: report.title,
+                      type: report.report_type,
+                      createdOn: new Date(report.created_at).toLocaleDateString(),
+                      createdBy: "System", // We'll need to enhance this with user lookup
+                      status: report.status === 'completed' ? 'Completed' : report.status === 'generating' ? 'In Progress' : 'Draft',
+                      score: 75, // Mock score for now
+                    }))} 
+                    onViewReport={handleViewReport}
+                  />
+                )}
               </TabsContent>
 
               <TabsContent value="executive" className="mt-8">

@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { SidebarProvider } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
+import { useUsers } from "@/hooks/useUsers";
+import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Button } from "@/components/ui/button";
@@ -37,16 +39,12 @@ import {
 
 const Settings = () => {
   const { toast } = useToast();
+  const { users, loading: usersLoading, createUser } = useUsers();
+  const { profile, userRole } = useAuth();
   const [isInviteDialogOpen, setIsInviteDialogOpen] = useState(false);
   const [newUserEmail, setNewUserEmail] = useState("");
   const [newUserRole, setNewUserRole] = useState("");
-
-  // Sample data
-  const users = [
-    { id: 1, name: "John Doe", email: "john@example.com", role: "Admin", status: "Active", lastLogin: "2024-01-15" },
-    { id: 2, name: "Jane Smith", email: "jane@example.com", role: "Compliance Officer", status: "Active", lastLogin: "2024-01-14" },
-    { id: 3, name: "Mike Johnson", email: "mike@example.com", role: "Staff", status: "Inactive", lastLogin: "2024-01-10" },
-  ];
+  const [newUserName, setNewUserName] = useState("");
 
   const handleSaveProfile = () => {
     toast({
@@ -55,8 +53,8 @@ const Settings = () => {
     });
   };
 
-  const handleInviteUser = () => {
-    if (!newUserEmail || !newUserRole) {
+  const handleInviteUser = async () => {
+    if (!newUserEmail || !newUserRole || !newUserName) {
       toast({
         title: "Error",
         description: "Please fill in all required fields.",
@@ -65,13 +63,20 @@ const Settings = () => {
       return;
     }
     
-    toast({
-      title: "User Invited",
-      description: `Invitation sent to ${newUserEmail}`,
-    });
-    setIsInviteDialogOpen(false);
-    setNewUserEmail("");
-    setNewUserRole("");
+    try {
+      await createUser({
+        email: newUserEmail,
+        full_name: newUserName,
+        role: newUserRole as 'admin' | 'compliance_officer' | 'staff' | 'auditor',
+      });
+      
+      setIsInviteDialogOpen(false);
+      setNewUserEmail("");
+      setNewUserRole("");
+      setNewUserName("");
+    } catch (error) {
+      // Error is handled by the hook
+    }
   };
 
   const handleDeleteUser = (userName: string) => {
@@ -307,6 +312,15 @@ const Settings = () => {
                         </DialogHeader>
                         <div className="space-y-4">
                           <div className="space-y-2">
+                            <Label htmlFor="inviteName">Full Name</Label>
+                            <Input 
+                              id="inviteName" 
+                              placeholder="John Doe"
+                              value={newUserName}
+                              onChange={(e) => setNewUserName(e.target.value)}
+                            />
+                          </div>
+                          <div className="space-y-2">
                             <Label htmlFor="inviteEmail">Email Address</Label>
                             <Input 
                               id="inviteEmail" 
@@ -324,7 +338,7 @@ const Settings = () => {
                               </SelectTrigger>
                               <SelectContent>
                                 <SelectItem value="admin">Admin</SelectItem>
-                                <SelectItem value="compliance">Compliance Officer</SelectItem>
+                                <SelectItem value="compliance_officer">Compliance Officer</SelectItem>
                                 <SelectItem value="staff">Staff</SelectItem>
                                 <SelectItem value="auditor">Auditor (Read-only)</SelectItem>
                               </SelectContent>
@@ -353,118 +367,68 @@ const Settings = () => {
                         </TableRow>
                       </TableHeader>
                       <TableBody>
-                        {users.map((user) => (
-                          <TableRow key={user.id}>
-                            <TableCell className="font-medium">{user.name}</TableCell>
-                            <TableCell>{user.email}</TableCell>
-                            <TableCell>
-                              <Badge variant={user.role === 'Admin' ? 'default' : 'secondary'}>
-                                {user.role}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <Badge variant={user.status === 'Active' ? 'default' : 'secondary'}>
-                                {user.status}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>{user.lastLogin}</TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <Button variant="ghost" size="sm">
-                                  <Edit className="h-4 w-4" />
-                                </Button>
-                                <AlertDialog>
-                                  <AlertDialogTrigger asChild>
-                                    <Button variant="ghost" size="sm">
-                                      <Trash2 className="h-4 w-4" />
-                                    </Button>
-                                  </AlertDialogTrigger>
-                                  <AlertDialogContent>
-                                    <AlertDialogHeader>
-                                      <AlertDialogTitle>Deactivate User</AlertDialogTitle>
-                                      <AlertDialogDescription>
-                                        Are you sure you want to deactivate {user.name}? This action can be reversed later.
-                                      </AlertDialogDescription>
-                                    </AlertDialogHeader>
-                                    <AlertDialogFooter>
-                                      <AlertDialogCancel>Cancel</AlertDialogCancel>
-                                      <AlertDialogAction onClick={() => handleDeleteUser(user.name)}>
-                                        Deactivate
-                                      </AlertDialogAction>
-                                    </AlertDialogFooter>
-                                  </AlertDialogContent>
-                                </AlertDialog>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                        {usersLoading ? (
+                          [...Array(3)].map((_, i) => (
+                            <TableRow key={i}>
+                              <TableCell><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>
+                              <TableCell><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>
+                              <TableCell><div className="h-6 w-16 bg-muted rounded animate-pulse" /></TableCell>
+                              <TableCell><div className="h-6 w-16 bg-muted rounded animate-pulse" /></TableCell>
+                              <TableCell><div className="h-4 bg-muted rounded animate-pulse" /></TableCell>
+                              <TableCell><div className="h-8 w-16 bg-muted rounded animate-pulse" /></TableCell>
+                            </TableRow>
+                          ))
+                        ) : (
+                          users.map((user) => (
+                            <TableRow key={user.id}>
+                              <TableCell className="font-medium">{user.full_name || 'N/A'}</TableCell>
+                              <TableCell>{user.email || 'N/A'}</TableCell>
+                              <TableCell>
+                                <Badge variant={user.role === 'admin' ? 'default' : 'secondary'}>
+                                  {user.role?.replace('_', ' ').replace(/\b\w/g, l => l.toUpperCase()) || 'Staff'}
+                                </Badge>
+                              </TableCell>
+                              <TableCell>
+                                <Badge variant="default">
+                                  Active
+                                </Badge>
+                              </TableCell>
+                              <TableCell>{user.last_sign_in_at ? new Date(user.last_sign_in_at).toLocaleDateString() : 'Never'}</TableCell>
+                              <TableCell>
+                                <div className="flex items-center gap-2">
+                                  <Button variant="ghost" size="sm">
+                                    <Edit className="h-4 w-4" />
+                                  </Button>
+                                  {userRole === 'admin' && (
+                                    <AlertDialog>
+                                      <AlertDialogTrigger asChild>
+                                        <Button variant="ghost" size="sm">
+                                          <Trash2 className="h-4 w-4" />
+                                        </Button>
+                                      </AlertDialogTrigger>
+                                      <AlertDialogContent>
+                                        <AlertDialogHeader>
+                                          <AlertDialogTitle>Deactivate User</AlertDialogTitle>
+                                          <AlertDialogDescription>
+                                            Are you sure you want to deactivate {user.full_name}? This action can be reversed later.
+                                          </AlertDialogDescription>
+                                        </AlertDialogHeader>
+                                        <AlertDialogFooter>
+                                          <AlertDialogCancel>Cancel</AlertDialogCancel>
+                                          <AlertDialogAction onClick={() => handleDeleteUser(user.full_name || 'User')}>
+                                            Deactivate
+                                          </AlertDialogAction>
+                                        </AlertDialogFooter>
+                                      </AlertDialogContent>
+                                    </AlertDialog>
+                                  )}
+                                </div>
+                              </TableCell>
+                            </TableRow>
+                          ))
+                        )}
                       </TableBody>
                     </Table>
-                  </CardContent>
-                </Card>
-              </TabsContent>
-
-              {/* Compliance Configuration */}
-              <TabsContent value="compliance" className="space-y-6">
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Risk Scoring</CardTitle>
-                    <CardDescription>Configure risk assessment thresholds</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="grid grid-cols-3 gap-4">
-                      <div className="space-y-2">
-                        <Label>Low Risk (0-3)</Label>
-                        <Input type="number" placeholder="3" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Medium Risk (4-6)</Label>
-                        <Input type="number" placeholder="6" />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>High Risk (7-10)</Label>
-                        <Input type="number" placeholder="10" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Task & Deadline Configuration</CardTitle>
-                    <CardDescription>Set default deadlines and policies</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>Default Task Deadline (days)</Label>
-                      <Input type="number" placeholder="30" />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Evidence Retention Period (years)</Label>
-                      <Input type="number" placeholder="6" />
-                    </div>
-                  </CardContent>
-                </Card>
-
-                <Card>
-                  <CardHeader>
-                    <CardTitle>Custom Labels</CardTitle>
-                    <CardDescription>Manage custom tags for evidence and tasks</CardDescription>
-                  </CardHeader>
-                  <CardContent className="space-y-4">
-                    <div className="space-y-2">
-                      <Label>Evidence Tags</Label>
-                      <div className="flex flex-wrap gap-2 mb-2">
-                        <Badge variant="outline">HIPAA</Badge>
-                        <Badge variant="outline">PHI</Badge>
-                        <Badge variant="outline">Technical</Badge>
-                        <Badge variant="outline">Administrative</Badge>
-                      </div>
-                      <div className="flex gap-2">
-                        <Input placeholder="Add new tag" />
-                        <Button variant="outline">Add</Button>
-                      </div>
-                    </div>
                   </CardContent>
                 </Card>
               </TabsContent>

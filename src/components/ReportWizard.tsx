@@ -20,7 +20,11 @@ import {
 import { Badge } from "@/components/ui/badge";
 
 interface ReportWizardProps {
-  onComplete: () => void;
+  onComplete: (reportData: {
+    title: string;
+    type: string;
+    content?: any;
+  }) => void;
 }
 
 type WizardStep = 1 | 2 | 3 | 4;
@@ -98,8 +102,13 @@ export function ReportWizard({ onComplete }: ReportWizardProps) {
   };
 
   const handleComplete = () => {
-    // Here you would normally save the report configuration and generate the report
-    onComplete();
+    // Generate report data from form
+    const reportData = {
+      title: formData.title || `${formData.reportType} Report`,
+      type: formData.reportType,
+      content: formData,
+    };
+    onComplete(reportData);
   };
 
   const renderStepContent = () => {
