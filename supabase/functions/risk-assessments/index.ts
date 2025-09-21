@@ -1,5 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
+import { SecurityValidator } from '../_shared/security.ts';
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -33,31 +33,19 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
+  const validator = new SecurityValidator(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  );
+
+  let context;
   try {
-    const supabase = createClient(
-      Deno.env.get('SUPABASE_URL') ?? '',
-      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
-    );
+    context = await validator.authenticateRequest(req);
+  } catch (error) {
+    return validator.createErrorResponse(error.message, 401, corsHeaders);
+  }
 
-    const authHeader = req.headers.get('Authorization');
-    if (!authHeader) {
-      return new Response(JSON.stringify({ error: 'Missing authorization header' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser(
-      authHeader.replace('Bearer ', '')
-    );
-
-    if (authError || !user) {
-      return new Response(JSON.stringify({ error: 'Invalid token' }), {
-        status: 401,
-        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-      });
-    }
-
+  try {
     const url = new URL(req.url);
     const method = req.method;
     const pathSegments = url.pathname.split('/').filter(Boolean);
@@ -66,35 +54,37 @@ serve(async (req) => {
     switch (method) {
       case 'GET':
         if (assessmentId && assessmentId !== 'risk-assessments') {
-          const { data: assessment, error } = await supabase
+          if (!validator.validateUUID(assessmentId)) {
+            return validator.createErrorResponse('Invalid assessment ID format', 400, corsHeaders);
+          }
+
+          const { data: assessment, error } = await validator.supabase
             .from('risk_assessments')
             .select('*')
             .eq('id', assessmentId)
             .single();
 
           if (error) {
-            return new Response(JSON.stringify({ error: error.message }), {
-              status: 404,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            });
+            await validator.logAuditEvent(context, 'risk_assessment_read_failed', 'risk_assessment', assessmentId, { error: error.message }, false, error.message);
+            return validator.createErrorResponse(error.message, 404, corsHeaders);
           }
 
+          await validator.logAuditEvent(context, 'risk_assessment_read', 'risk_assessment', assessmentId);
           return new Response(JSON.stringify(assessment), {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
         } else {
-          const { data: assessments, error } = await supabase
+          const { data: assessments, error } = await validator.supabase
             .from('risk_assessments')
             .select('*')
             .order('created_at', { ascending: false });
 
           if (error) {
-            return new Response(JSON.stringify({ error: error.message }), {
-              status: 500,
-              headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-            });
+            await validator.logAuditEvent(context, 'risk_assessments_list_failed', 'risk_assessment', undefined, { error: error.message }, false, error.message);
+            return validator.createErrorResponse(error.message, 500, corsHeaders);
           }
 
+          await validator.logAuditEvent(context, 'risk_assessments_listed', 'risk_assessment', undefined, { count: assessments.length });
           return new Response(JSON.stringify(assessments), {
             headers: { ...corsHeaders, 'Content-Type': 'application/json' },
           });
@@ -103,33 +93,52 @@ serve(async (req) => {
       case 'POST':
         const assessmentData = await req.json();
         
+        // Validate required fields
+        const validationErrors = validator.validateRequired(assessmentData, ['title']);
+        validationErrors.push(...validator.validateStringLength(assessmentData, 'title', 1, 255));
+        
+        if (assessmentData.assessment_type) {
+          const validTypes = ['general', 'technical', 'administrative', 'physical'];
+          if (!validTypes.includes(assessmentData.assessment_type)) {
+            validationErrors.push({ field: 'assessment_type', message: 'Invalid assessment type' });
+          }
+        }
+
+        if (validationErrors.length > 0) {
+          await validator.logAuditEvent(context, 'risk_assessment_create_failed', 'risk_assessment', undefined, { errors: validationErrors }, false, 'Validation failed');
+          return validator.createErrorResponse(`Validation failed: ${validationErrors.map(e => e.message).join(', ')}`, 400, corsHeaders);
+        }
+
+        // Sanitize inputs
+        const sanitizedData = {
+          ...assessmentData,
+          title: validator.sanitizeString(assessmentData.title),
+          assessment_type: assessmentData.assessment_type || 'general'
+        };
+        
         // Calculate risk score if answers are provided
         let riskScore = null;
         let riskLevel = null;
         
-        if (assessmentData.answers) {
+        if (assessmentData.answers && typeof assessmentData.answers === 'object') {
           const scoreResult = calculateRiskScore(assessmentData.answers);
           riskScore = scoreResult.score;
           riskLevel = scoreResult.level;
         }
 
         // Log audit event
-        await supabase.rpc('log_audit_event', {
-          p_action: 'risk_assessment_created',
-          p_resource_type: 'risk_assessment',
-          p_details: { 
-            title: assessmentData.title,
-            assessment_type: assessmentData.assessment_type,
-            risk_score: riskScore,
-            risk_level: riskLevel
-          }
+        await validator.logAuditEvent(context, 'risk_assessment_created', 'risk_assessment', undefined, { 
+          title: sanitizedData.title,
+          assessment_type: sanitizedData.assessment_type,
+          risk_score: riskScore,
+          risk_level: riskLevel
         });
 
-        const { data: newAssessment, error: createError } = await supabase
+        const { data: newAssessment, error: createError } = await validator.supabase
           .from('risk_assessments')
           .insert([{
-            ...assessmentData,
-            conducted_by: user.id,
+            ...sanitizedData,
+            conducted_by: context.user.id,
             risk_score: riskScore,
             risk_level: riskLevel,
             status: assessmentData.status || 'draft'
@@ -138,10 +147,8 @@ serve(async (req) => {
           .single();
 
         if (createError) {
-          return new Response(JSON.stringify({ error: createError.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          await validator.logAuditEvent(context, 'risk_assessment_create_failed', 'risk_assessment', undefined, { error: createError.message }, false, createError.message);
+          return validator.createErrorResponse(createError.message, 500, corsHeaders);
         }
 
         return new Response(JSON.stringify(newAssessment), {
@@ -150,10 +157,37 @@ serve(async (req) => {
         });
 
       case 'PATCH':
+        if (!validator.validateUUID(assessmentId)) {
+          return validator.createErrorResponse('Invalid assessment ID format', 400, corsHeaders);
+        }
+
         const updateData = await req.json();
         
+        // Validate and sanitize update data
+        if (updateData.title) {
+          const titleErrors = validator.validateStringLength(updateData, 'title', 1, 255);
+          if (titleErrors.length > 0) {
+            return validator.createErrorResponse(`Validation failed: ${titleErrors.map(e => e.message).join(', ')}`, 400, corsHeaders);
+          }
+          updateData.title = validator.sanitizeString(updateData.title);
+        }
+
+        if (updateData.assessment_type) {
+          const validTypes = ['general', 'technical', 'administrative', 'physical'];
+          if (!validTypes.includes(updateData.assessment_type)) {
+            return validator.createErrorResponse('Invalid assessment type', 400, corsHeaders);
+          }
+        }
+
+        if (updateData.status) {
+          const validStatuses = ['draft', 'in_progress', 'completed', 'approved'];
+          if (!validStatuses.includes(updateData.status)) {
+            return validator.createErrorResponse('Invalid status', 400, corsHeaders);
+          }
+        }
+        
         // Recalculate risk score if answers are being updated
-        if (updateData.answers) {
+        if (updateData.answers && typeof updateData.answers === 'object') {
           const scoreResult = calculateRiskScore(updateData.answers);
           updateData.risk_score = scoreResult.score;
           updateData.risk_level = scoreResult.level;
@@ -165,14 +199,9 @@ serve(async (req) => {
         }
 
         // Log audit event
-        await supabase.rpc('log_audit_event', {
-          p_action: 'risk_assessment_updated',
-          p_resource_type: 'risk_assessment',
-          p_resource_id: assessmentId,
-          p_details: updateData
-        });
+        await validator.logAuditEvent(context, 'risk_assessment_updated', 'risk_assessment', assessmentId, updateData);
 
-        const { data: updatedAssessment, error: updateError } = await supabase
+        const { data: updatedAssessment, error: updateError } = await validator.supabase
           .from('risk_assessments')
           .update(updateData)
           .eq('id', assessmentId)
@@ -180,10 +209,8 @@ serve(async (req) => {
           .single();
 
         if (updateError) {
-          return new Response(JSON.stringify({ error: updateError.message }), {
-            status: 500,
-            headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-          });
+          await validator.logAuditEvent(context, 'risk_assessment_update_failed', 'risk_assessment', assessmentId, { error: updateError.message }, false, updateError.message);
+          return validator.createErrorResponse(updateError.message, 500, corsHeaders);
         }
 
         return new Response(JSON.stringify(updatedAssessment), {
@@ -191,16 +218,14 @@ serve(async (req) => {
         });
 
       default:
-        return new Response(JSON.stringify({ error: 'Method not allowed' }), {
-          status: 405,
-          headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        });
+        await validator.logAuditEvent(context, 'invalid_method', 'risk_assessment', undefined, { method: req.method }, false, 'Method not allowed');
+        return validator.createErrorResponse('Method not allowed', 405, corsHeaders);
     }
   } catch (error) {
     console.error('Error in risk-assessments function:', error);
-    return new Response(JSON.stringify({ error: error.message }), {
-      status: 500,
-      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-    });
+    if (context) {
+      await validator.logAuditEvent(context, 'risk_assessment_operation_failed', 'risk_assessment', undefined, { error: error.message }, false, error.message);
+    }
+    return validator.createErrorResponse(error.message, 500, corsHeaders);
   }
 });
