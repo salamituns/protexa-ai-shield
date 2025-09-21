@@ -16,6 +16,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
+import { useTasks } from "@/hooks/useTasks";
+import { Skeleton } from "@/components/ui/skeleton";
 import { 
   CalendarIcon, 
   Download, 
@@ -41,93 +43,8 @@ import { format } from "date-fns";
 import { cn } from "@/lib/utils";
 
 // Types
-type TaskStatus = 'not-started' | 'in-progress' | 'completed' | 'overdue';
-type TaskPriority = 'high' | 'medium' | 'low';
+type TaskPriority = 'high' | 'medium' | 'low' | 'critical';
 type TaskModule = 'risk-assessment' | 'evidence' | 'audit-logs' | 'reports' | 'general';
-
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  assignedTo: string;
-  assignedToRole: string;
-  priority: TaskPriority;
-  dueDate: Date;
-  status: TaskStatus;
-  module: TaskModule;
-  attachments?: string[];
-  createdAt: Date;
-  updatedAt: Date;
-}
-
-// Mock data
-const mockTasks: Task[] = [
-  {
-    id: "1",
-    title: "Complete Q4 Risk Assessment",
-    description: "Conduct comprehensive risk assessment for all systems and processes",
-    assignedTo: "Sarah Johnson",
-    assignedToRole: "Compliance Officer",
-    priority: "high",
-    dueDate: new Date("2024-01-15"),
-    status: "in-progress",
-    module: "risk-assessment",
-    createdAt: new Date("2024-01-01"),
-    updatedAt: new Date("2024-01-10")
-  },
-  {
-    id: "2",
-    title: "Update Privacy Policies",
-    description: "Review and update all privacy policies to ensure HIPAA compliance",
-    assignedTo: "Mike Chen",
-    assignedToRole: "Legal Counsel",
-    priority: "high",
-    dueDate: new Date("2024-01-12"),
-    status: "overdue",
-    module: "general",
-    createdAt: new Date("2024-01-01"),
-    updatedAt: new Date("2024-01-08")
-  },
-  {
-    id: "3",
-    title: "Organize Evidence Documentation",
-    description: "Compile and organize all evidence files for upcoming audit",
-    assignedTo: "Emily Davis",
-    assignedToRole: "Data Manager",
-    priority: "medium",
-    dueDate: new Date("2024-01-20"),
-    status: "not-started",
-    module: "evidence",
-    createdAt: new Date("2024-01-05"),
-    updatedAt: new Date("2024-01-05")
-  },
-  {
-    id: "4",
-    title: "Generate Monthly Compliance Report",
-    description: "Create comprehensive compliance report with metrics and findings",
-    assignedTo: "John Smith",
-    assignedToRole: "Analyst",
-    priority: "medium",
-    dueDate: new Date("2024-01-25"),
-    status: "completed",
-    module: "reports",
-    createdAt: new Date("2024-01-03"),
-    updatedAt: new Date("2024-01-11")
-  },
-  {
-    id: "5",
-    title: "Security Audit Preparation",
-    description: "Prepare all necessary documentation for external security audit",
-    assignedTo: "Alex Rodriguez",
-    assignedToRole: "Security Officer",
-    priority: "high",
-    dueDate: new Date("2024-01-18"),
-    status: "in-progress",
-    module: "audit-logs",
-    createdAt: new Date("2024-01-02"),
-    updatedAt: new Date("2024-01-09")
-  }
-];
 
 const priorityConfig = {
   high: { label: "High", color: "bg-red-100 text-red-800", icon: AlertTriangle },
@@ -151,75 +68,79 @@ const moduleConfig = {
 };
 
 export default function Tasks() {
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
+  const { tasks, loading, createTask, updateTask, deleteTask } = useTasks();
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPriority, setFilterPriority] = useState<string>('all');
   const [filterStatus, setFilterStatus] = useState<string>('all');
   const [filterModule, setFilterModule] = useState<string>('all');
-  const [selectedTask, setSelectedTask] = useState<Task | null>(null);
+  const [selectedTask, setSelectedTask] = useState<typeof tasks[0] | null>(null);
   const [isCreateTaskOpen, setIsCreateTaskOpen] = useState(false);
   const [newTask, setNewTask] = useState({
     title: '',
     description: '',
-    assignedTo: '',
-    assignedToRole: '',
     priority: 'medium' as TaskPriority,
-    dueDate: new Date(),
-    module: 'general' as TaskModule
+    due_date: new Date().toISOString().split('T')[0]
   });
 
   // Calculate statistics
-  const totalTasks = tasks.length;
-  const completedTasks = tasks.filter(task => task.status === 'completed').length;
-  const overdueTasks = tasks.filter(task => task.status === 'overdue').length;
-  const upcomingDeadlines = tasks.filter(task => {
-    const daysUntilDue = Math.ceil((task.dueDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+  const totalTasks = tasks?.length || 0;
+  const completedTasks = tasks?.filter(task => task.status === 'completed').length || 0;
+  const overdueTasks = tasks?.filter(task => task.status === 'overdue').length || 0;
+  const upcomingDeadlines = tasks?.filter(task => {
+    if (!task.due_date) return false;
+    const daysUntilDue = Math.ceil((new Date(task.due_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
     return daysUntilDue <= 7 && daysUntilDue >= 0 && task.status !== 'completed';
-  }).length;
+  }).length || 0;
   const completionPercentage = totalTasks > 0 ? (completedTasks / totalTasks) * 100 : 0;
 
   // Filter tasks
-  const filteredTasks = tasks.filter(task => {
+  const filteredTasks = tasks?.filter(task => {
     const matchesSearch = task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         task.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         task.assignedTo.toLowerCase().includes(searchTerm.toLowerCase());
+                         (task.description && task.description.toLowerCase().includes(searchTerm.toLowerCase()));
     const matchesPriority = filterPriority === 'all' || task.priority === filterPriority;
     const matchesStatus = filterStatus === 'all' || task.status === filterStatus;
-    const matchesModule = filterModule === 'all' || task.module === filterModule;
     
-    return matchesSearch && matchesPriority && matchesStatus && matchesModule;
-  });
+    return matchesSearch && matchesPriority && matchesStatus;
+  }) || [];
 
-  const handleCreateTask = () => {
-    const task: Task = {
-      id: Date.now().toString(),
-      ...newTask,
-      status: 'not-started',
-      attachments: [],
-      createdAt: new Date(),
-      updatedAt: new Date()
-    };
-    
-    setTasks([...tasks, task]);
-    setNewTask({
-      title: '',
-      description: '',
-      assignedTo: '',
-      assignedToRole: '',
-      priority: 'medium',
-      dueDate: new Date(),
-      module: 'general'
-    });
-    setIsCreateTaskOpen(false);
+  const handleCreateTask = async () => {
+    try {
+      await createTask({
+        ...newTask,
+        status: 'pending'
+      });
+      setNewTask({
+        title: '',
+        description: '',
+        priority: 'medium',
+        due_date: new Date().toISOString().split('T')[0]
+      });
+      setIsCreateTaskOpen(false);
+    } catch (error) {
+      console.error('Error creating task:', error);
+    }
   };
 
-  const getTaskRowClass = (task: Task) => {
+  const handleStatusChange = async (taskId: string, status: string) => {
+    try {
+      await updateTask(taskId, { 
+        status: status as any,
+        ...(status === 'completed' ? { completed_at: new Date().toISOString() } : {})
+      });
+    } catch (error) {
+      console.error('Error updating task:', error);
+    }
+  };
+
+  const getTaskRowClass = (task: typeof tasks[0]) => {
     if (task.status === 'overdue') return 'bg-red-50 border-red-200';
     if (task.status === 'completed') return 'bg-green-50 border-green-200';
     
-    const daysUntilDue = Math.ceil((task.dueDate.getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
-    if (daysUntilDue <= 2 && daysUntilDue >= 0) return 'bg-yellow-50 border-yellow-200';
+    if (task.due_date) {
+      const daysUntilDue = Math.ceil((new Date(task.due_date).getTime() - new Date().getTime()) / (1000 * 60 * 60 * 24));
+      if (daysUntilDue <= 2 && daysUntilDue >= 0) return 'bg-yellow-50 border-yellow-200';
+    }
     
     return '';
   };
@@ -438,27 +359,15 @@ export default function Tasks() {
 
                       <div className="grid grid-cols-2 gap-4">
                         <div>
-                          <Label htmlFor="assignedTo">Assigned To</Label>
+                          <Label htmlFor="due_date">Due Date</Label>
                           <Input
-                            id="assignedTo"
-                            value={newTask.assignedTo}
-                            onChange={(e) => setNewTask({ ...newTask, assignedTo: e.target.value })}
-                            placeholder="Person name"
+                            id="due_date"
+                            type="date"
+                            value={newTask.due_date}
+                            onChange={(e) => setNewTask({ ...newTask, due_date: e.target.value })}
                           />
                         </div>
                         
-                        <div>
-                          <Label htmlFor="assignedToRole">Role</Label>
-                          <Input
-                            id="assignedToRole"
-                            value={newTask.assignedToRole}
-                            onChange={(e) => setNewTask({ ...newTask, assignedToRole: e.target.value })}
-                            placeholder="Job title/role"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-3 gap-4">
                         <div>
                           <Label>Priority</Label>
                           <Select value={newTask.priority} onValueChange={(value) => setNewTask({ ...newTask, priority: value as TaskPriority })}>
@@ -466,46 +375,10 @@ export default function Tasks() {
                               <SelectValue />
                             </SelectTrigger>
                             <SelectContent>
+                              <SelectItem value="critical">Critical</SelectItem>
                               <SelectItem value="high">High</SelectItem>
                               <SelectItem value="medium">Medium</SelectItem>
                               <SelectItem value="low">Low</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-
-                        <div>
-                          <Label>Due Date</Label>
-                          <Popover>
-                            <PopoverTrigger asChild>
-                              <Button variant="outline" className="w-full justify-start text-left font-normal">
-                                <CalendarIcon className="mr-2 h-4 w-4" />
-                                {format(newTask.dueDate, "PPP")}
-                              </Button>
-                            </PopoverTrigger>
-                            <PopoverContent className="w-auto p-0">
-                              <Calendar
-                                mode="single"
-                                selected={newTask.dueDate}
-                                onSelect={(date) => date && setNewTask({ ...newTask, dueDate: date })}
-                                initialFocus
-                                className="pointer-events-auto"
-                              />
-                            </PopoverContent>
-                          </Popover>
-                        </div>
-
-                        <div>
-                          <Label>Module</Label>
-                          <Select value={newTask.module} onValueChange={(value) => setNewTask({ ...newTask, module: value as TaskModule })}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="risk-assessment">Risk Assessment</SelectItem>
-                              <SelectItem value="evidence">Evidence</SelectItem>
-                              <SelectItem value="audit-logs">Audit Logs</SelectItem>
-                              <SelectItem value="reports">Reports</SelectItem>
-                              <SelectItem value="general">General</SelectItem>
                             </SelectContent>
                           </Select>
                         </div>

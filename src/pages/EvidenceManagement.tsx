@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useEvidence } from "@/hooks/useEvidence";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -65,31 +66,28 @@ const mockEvidence: Evidence[] = [
   }
 ];
 
-const EvidenceManagement = () => {
-  const [evidence, setEvidence] = useState<Evidence[]>(mockEvidence);
-  const [viewMode, setViewMode] = useState<"table" | "grid">("table");
-  const [searchTerm, setSearchTerm] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState("all");
-  const [selectedEvidence, setSelectedEvidence] = useState<Evidence | null>(null);
-  const [showUploadModal, setShowUploadModal] = useState(false);
+export default function EvidenceManagement() {
+  const { evidence, loading, fetchEvidence, createEvidence, updateEvidence, deleteEvidence } = useEvidence();
+  const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selectedCategory, setSelectedCategory] = useState<string>('all');
+  const [selectedEvidence, setSelectedEvidence] = useState<typeof evidence[0] | null>(null);
+  const [isUploadOpen, setIsUploadOpen] = useState(false);
 
   const categories = ["Policy Document", "Training Records", "Security Logs", "BAAs", "Reports", "Other"];
 
-  const filteredEvidence = evidence.filter(item => {
-    const matchesSearch = item.fileName.toLowerCase().includes(searchTerm.toLowerCase()) ||
-                         item.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase()));
-    const matchesCategory = selectedCategory === "all" || item.category === selectedCategory;
+  const filteredEvidence = evidence?.filter(item => {
+    const matchesSearch = (item.title && item.title.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                         (item.category && item.category.toLowerCase().includes(searchTerm.toLowerCase())) ||
+                         (item.tags && item.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase())));
+    
+    const matchesCategory = selectedCategory === 'all' || item.category === selectedCategory;
+    
     return matchesSearch && matchesCategory;
-  });
+  }) || [];
 
-  const handleUploadSuccess = (newEvidence: Omit<Evidence, "id" | "version">) => {
-    const evidence: Evidence = {
-      ...newEvidence,
-      id: Date.now().toString(),
-      version: 1
-    };
-    setEvidence(prev => [evidence, ...prev]);
-    setShowUploadModal(false);
+  const handleUploadSuccess = (newEvidence: typeof evidence[0]) => {
+    setIsUploadOpen(false);
   };
 
   return (
@@ -298,4 +296,3 @@ const EvidenceManagement = () => {
   );
 };
 
-export default EvidenceManagement;

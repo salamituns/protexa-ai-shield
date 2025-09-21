@@ -43,8 +43,9 @@ const mockAssessments: Assessment[] = [
 ];
 
 export default function RiskAssessments() {
+  const { assessments, loading, createAssessment, updateAssessment, getAssessment } = useRiskAssessments();
   const [activeTab, setActiveTab] = useState('new');
-  const [currentAssessment, setCurrentAssessment] = useState<Assessment | null>(null);
+  const [currentAssessment, setCurrentAssessment] = useState<typeof assessments[0] | null>(null);
   const [showResults, setShowResults] = useState(false);
 
   const startNewAssessment = () => {
