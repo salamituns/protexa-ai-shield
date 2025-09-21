@@ -9,6 +9,7 @@ import {
   ScrollText, 
   Settings,
 } from "lucide-react";
+import protexaLogo from "@/assets/protexa-logo.png";
 
 import {
   Sidebar,
@@ -74,7 +75,7 @@ export function AppSidebar() {
         <div className="p-8 border-b border-sidebar-border/50">
           <div className="flex items-center gap-4">
             <img 
-              src="/src/assets/protexa-logo.png" 
+              src={protexaLogo} 
               alt="Protexa" 
               className="w-8 h-8"
             />
