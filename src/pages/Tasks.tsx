@@ -146,356 +146,317 @@ export default function Tasks() {
 
   return (
     <Layout title="Tasks & Deadlines" subtitle="Stay on top of compliance activities, assignments, and key deadlines">
-      <div className="min-h-screen flex w-full bg-background">
-        <AppSidebar />
-        
-        <div className="flex-1 flex flex-col">
-          {/* Top Header */}
-          <header className="h-20 border-b bg-card/50 backdrop-blur-sm flex items-center justify-between px-8">
-            <div className="flex items-center gap-6">
-              <SidebarTrigger className="hover:bg-accent rounded-lg p-2" />
-              <div>
-                <h1 className="text-2xl font-light tracking-tight">Tasks & Deadlines</h1>
-                <p className="text-sm text-muted-foreground font-light">Stay on top of compliance activities, assignments, and key deadlines.</p>
-              </div>
+      {/* Progress Overview */}
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Target className="h-5 w-5" />
+            Overall Progress
+          </CardTitle>
+          <CardDescription>Task completion status across all modules</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span>Completed: {completedTasks} / {totalTasks} tasks</span>
+              <span>{completionPercentage.toFixed(0)}%</span>
             </div>
-            
-            <div className="flex items-center gap-4">
-              <Button variant="ghost" size="sm" className="relative rounded-full h-10 w-10 p-0">
-                <Bell className="h-4 w-4" />
-                <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span>
+            <Progress value={completionPercentage} className="w-full" />
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Summary Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Total Tasks</CardTitle>
+            <CheckSquare className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{totalTasks}</div>
+            <p className="text-xs text-muted-foreground">Active assignments</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Completed Tasks</CardTitle>
+            <CheckSquare className="h-4 w-4 text-green-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-green-600">{completedTasks}</div>
+            <p className="text-xs text-muted-foreground">Successfully finished</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Overdue Tasks</CardTitle>
+            <AlertTriangle className="h-4 w-4 text-red-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-red-600">{overdueTasks}</div>
+            <p className="text-xs text-muted-foreground">Require immediate attention</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
+            <CardTitle className="text-sm font-medium">Upcoming Deadlines</CardTitle>
+            <Clock className="h-4 w-4 text-yellow-600" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold text-yellow-600">{upcomingDeadlines}</div>
+            <p className="text-xs text-muted-foreground">Due within 7 days</p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Controls */}
+      <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
+        <div className="flex flex-wrap gap-2 items-center">
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            <Input
+              placeholder="Search tasks..."
+              value={searchTerm}
+              onChange={(e) => setSearchTerm(e.target.value)}
+              className="pl-10 w-64"
+            />
+          </div>
+
+          <Select value={filterPriority} onValueChange={setFilterPriority}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Priority" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Priorities</SelectItem>
+              <SelectItem value="high">High</SelectItem>
+              <SelectItem value="medium">Medium</SelectItem>
+              <SelectItem value="low">Low</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={filterStatus} onValueChange={setFilterStatus}>
+            <SelectTrigger className="w-40">
+              <SelectValue placeholder="Status" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="not-started">Not Started</SelectItem>
+              <SelectItem value="in-progress">In Progress</SelectItem>
+              <SelectItem value="completed">Completed</SelectItem>
+              <SelectItem value="overdue">Overdue</SelectItem>
+            </SelectContent>
+          </Select>
+
+          <Select value={filterModule} onValueChange={setFilterModule}>
+            <SelectTrigger className="w-44">
+              <SelectValue placeholder="Module" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">All Modules</SelectItem>
+              <SelectItem value="risk-assessment">Risk Assessment</SelectItem>
+              <SelectItem value="evidence">Evidence</SelectItem>
+              <SelectItem value="audit-logs">Audit Logs</SelectItem>
+              <SelectItem value="reports">Reports</SelectItem>
+              <SelectItem value="general">General</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="flex gap-2 items-center">
+          <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as 'list' | 'calendar')}>
+            <TabsList>
+              <TabsTrigger value="list" className="flex items-center gap-2">
+                <List className="h-4 w-4" />
+                List
+              </TabsTrigger>
+              <TabsTrigger value="calendar" className="flex items-center gap-2">
+                <CalendarViewIcon className="h-4 w-4" />
+                Calendar
+              </TabsTrigger>
+            </TabsList>
+          </Tabs>
+
+          <Button variant="outline" className="flex items-center gap-2">
+            <Download className="h-4 w-4" />
+            Export
+          </Button>
+
+          <Dialog open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen}>
+            <DialogTrigger asChild>
+              <Button className="flex items-center gap-2">
+                <Plus className="h-4 w-4" />
+                Add Task
               </Button>
-              
-              <div className="flex items-center gap-3 pl-4 border-l border-border/50">
-                <Avatar className="h-9 w-9 ring-2 ring-border">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
-                    JD
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden sm:block">
-                  <div className="text-sm font-medium">John Doe</div>
-                  <div className="text-xs text-muted-foreground font-light">Compliance Officer</div>
-                </div>
-              </div>
-            </div>
-          </header>
-
-          {/* Main Content */}
-          <main className="flex-1 p-8 space-y-8 overflow-auto bg-background">
-            {/* Progress Overview */}
-            <Card>
-              <CardHeader>
-                <CardTitle className="flex items-center gap-2">
-                  <Target className="h-5 w-5" />
-                  Overall Progress
-                </CardTitle>
-                <CardDescription>Task completion status across all modules</CardDescription>
-              </CardHeader>
-              <CardContent>
-                <div className="space-y-2">
-                  <div className="flex justify-between text-sm">
-                    <span>Completed: {completedTasks} / {totalTasks} tasks</span>
-                    <span>{completionPercentage.toFixed(0)}%</span>
-                  </div>
-                  <Progress value={completionPercentage} className="w-full" />
-                </div>
-              </CardContent>
-            </Card>
-
-            {/* Summary Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Total Tasks</CardTitle>
-                  <CheckSquare className="h-4 w-4 text-muted-foreground" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold">{totalTasks}</div>
-                  <p className="text-xs text-muted-foreground">Active assignments</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Completed Tasks</CardTitle>
-                  <CheckSquare className="h-4 w-4 text-green-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-green-600">{completedTasks}</div>
-                  <p className="text-xs text-muted-foreground">Successfully finished</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Overdue Tasks</CardTitle>
-                  <AlertTriangle className="h-4 w-4 text-red-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-red-600">{overdueTasks}</div>
-                  <p className="text-xs text-muted-foreground">Require immediate attention</p>
-                </CardContent>
-              </Card>
-
-              <Card>
-                <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                  <CardTitle className="text-sm font-medium">Upcoming Deadlines</CardTitle>
-                  <Clock className="h-4 w-4 text-yellow-600" />
-                </CardHeader>
-                <CardContent>
-                  <div className="text-2xl font-bold text-yellow-600">{upcomingDeadlines}</div>
-                  <p className="text-xs text-muted-foreground">Due within 7 days</p>
-                </CardContent>
-              </Card>
-            </div>
-
-            {/* Controls */}
-            <div className="flex flex-col lg:flex-row gap-4 items-start lg:items-center justify-between">
-              <div className="flex flex-wrap gap-2 items-center">
-                <div className="relative">
-                  <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground h-4 w-4" />
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Create New Task</DialogTitle>
+                <DialogDescription>
+                  Add a new task to track compliance activities and deadlines.
+                </DialogDescription>
+              </DialogHeader>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="title">Task Title</Label>
                   <Input
-                    placeholder="Search tasks..."
-                    value={searchTerm}
-                    onChange={(e) => setSearchTerm(e.target.value)}
-                    className="pl-10 w-64"
+                    id="title"
+                    value={newTask.title}
+                    onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
+                    placeholder="Enter task title"
+                  />
+                </div>
+                
+                <div>
+                  <Label htmlFor="description">Description</Label>
+                  <Textarea
+                    id="description"
+                    value={newTask.description}
+                    onChange={(e) => setNewTask({ ...newTask, description: e.target.value })}
+                    placeholder="Describe the task requirements"
                   />
                 </div>
 
-                <Select value={filterPriority} onValueChange={setFilterPriority}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue placeholder="Priority" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Priorities</SelectItem>
-                    <SelectItem value="high">High</SelectItem>
-                    <SelectItem value="medium">Medium</SelectItem>
-                    <SelectItem value="low">Low</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={filterStatus} onValueChange={setFilterStatus}>
-                  <SelectTrigger className="w-40">
-                    <SelectValue placeholder="Status" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Status</SelectItem>
-                    <SelectItem value="not-started">Not Started</SelectItem>
-                    <SelectItem value="in-progress">In Progress</SelectItem>
-                    <SelectItem value="completed">Completed</SelectItem>
-                    <SelectItem value="overdue">Overdue</SelectItem>
-                  </SelectContent>
-                </Select>
-
-                <Select value={filterModule} onValueChange={setFilterModule}>
-                  <SelectTrigger className="w-44">
-                    <SelectValue placeholder="Module" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="all">All Modules</SelectItem>
-                    <SelectItem value="risk-assessment">Risk Assessment</SelectItem>
-                    <SelectItem value="evidence">Evidence</SelectItem>
-                    <SelectItem value="audit-logs">Audit Logs</SelectItem>
-                    <SelectItem value="reports">Reports</SelectItem>
-                    <SelectItem value="general">General</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-
-              <div className="flex gap-2 items-center">
-                <Tabs value={viewMode} onValueChange={(value) => setViewMode(value as 'list' | 'calendar')}>
-                  <TabsList>
-                    <TabsTrigger value="list" className="flex items-center gap-2">
-                      <List className="h-4 w-4" />
-                      List
-                    </TabsTrigger>
-                    <TabsTrigger value="calendar" className="flex items-center gap-2">
-                      <CalendarViewIcon className="h-4 w-4" />
-                      Calendar
-                    </TabsTrigger>
-                  </TabsList>
-                </Tabs>
-
-                <Button variant="outline" className="flex items-center gap-2">
-                  <Download className="h-4 w-4" />
-                  Export
-                </Button>
-
-                <Dialog open={isCreateTaskOpen} onOpenChange={setIsCreateTaskOpen}>
-                  <DialogTrigger asChild>
-                    <Button className="flex items-center gap-2">
-                      <Plus className="h-4 w-4" />
-                      Add Task
-                    </Button>
-                  </DialogTrigger>
-                  <DialogContent className="max-w-2xl">
-                    <DialogHeader>
-                      <DialogTitle>Create New Task</DialogTitle>
-                      <DialogDescription>
-                        Add a new task to track compliance activities and deadlines.
-                      </DialogDescription>
-                    </DialogHeader>
-                    <div className="space-y-4">
-                      <div>
-                        <Label htmlFor="title">Task Title</Label>
-                        <Input
-                          id="title"
-                          value={newTask.title}
-                          onChange={(e) => setNewTask({ ...newTask, title: e.target.value })}
-                          placeholder="Enter task title"
-                        />
-                      </div>
-                      
-                      <div>
-                        <Label htmlFor="description">Description</Label>
-                        <Textarea
-                          id="description"
-                          value={newTask.description}
-                          onChange={(e) => setNewTask({ ...newTask, description: e.target.value })}
-                          placeholder="Describe the task requirements"
-                        />
-                      </div>
-
-                      <div className="grid grid-cols-2 gap-4">
-                        <div>
-                          <Label htmlFor="due_date">Due Date</Label>
-                          <Input
-                            id="due_date"
-                            type="date"
-                            value={newTask.due_date}
-                            onChange={(e) => setNewTask({ ...newTask, due_date: e.target.value })}
-                          />
-                        </div>
-                        
-                        <div>
-                          <Label>Priority</Label>
-                          <Select value={newTask.priority} onValueChange={(value) => setNewTask({ ...newTask, priority: value as TaskPriority })}>
-                            <SelectTrigger>
-                              <SelectValue />
-                            </SelectTrigger>
-                            <SelectContent>
-                              <SelectItem value="critical">Critical</SelectItem>
-                              <SelectItem value="high">High</SelectItem>
-                              <SelectItem value="medium">Medium</SelectItem>
-                              <SelectItem value="low">Low</SelectItem>
-                            </SelectContent>
-                          </Select>
-                        </div>
-                      </div>
-                    </div>
-                    <DialogFooter>
-                      <Button variant="outline" onClick={() => setIsCreateTaskOpen(false)}>
-                        Cancel
-                      </Button>
-                      <Button onClick={handleCreateTask}>
-                        Create Task
-                      </Button>
-                    </DialogFooter>
-                  </DialogContent>
-                </Dialog>
-              </div>
-            </div>
-
-            {/* Task Content */}
-            {viewMode === 'list' ? (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Task List</CardTitle>
-                  <CardDescription>
-                    {filteredTasks.length} of {totalTasks} tasks
-                  </CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Task</TableHead>
-                        <TableHead>Assigned To</TableHead>
-                        <TableHead>Priority</TableHead>
-                        <TableHead>Due Date</TableHead>
-                        <TableHead>Status</TableHead>
-                        <TableHead>Module</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {filteredTasks.map((task) => {
-                        const PriorityIcon = priorityConfig[task.priority].icon;
-                        
-                        return (
-                          <TableRow 
-                            key={task.id} 
-                            className={cn("cursor-pointer hover:bg-muted/50", getTaskRowClass(task))}
-                            onClick={() => setSelectedTask(task)}
-                          >
-                            <TableCell>
-                              <div className="space-y-1">
-                                <div className="font-medium">{task.title}</div>
-                                <div className="text-sm text-muted-foreground truncate max-w-sm">
-                                  {task.description}
-                                </div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <div className="space-y-1">
-                                <div className="font-medium">{task.assigned_to || 'Unassigned'}</div>
-                                <div className="text-sm text-muted-foreground">Staff</div>
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge className={priorityConfig[task.priority].color}>
-                                <PriorityIcon className="w-3 h-3 mr-1" />
-                                {priorityConfig[task.priority].label}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <div className="text-sm">
-                                {task.due_date ? format(new Date(task.due_date), "MMM dd, yyyy") : 'No due date'}
-                              </div>
-                            </TableCell>
-                            <TableCell>
-                              <Badge className={statusConfig[task.status].color}>
-                                {statusConfig[task.status].label}
-                              </Badge>
-                            </TableCell>
-                            <TableCell>
-                              <div className="flex items-center gap-2">
-                                <FileText className="h-4 w-4 text-muted-foreground" />
-                                <span className="text-sm">General</span>
-                              </div>
-                            </TableCell>
-                          </TableRow>
-                        );
-                      })}
-                    </TableBody>
-                  </Table>
-                  
-                  {filteredTasks.length === 0 && (
-                    <div className="text-center py-8">
-                      <CheckSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
-                      <h3 className="text-lg font-medium">No tasks found</h3>
-                      <p className="text-muted-foreground">Try adjusting your filters or create a new task.</p>
-                    </div>
-                  )}
-                </CardContent>
-              </Card>
-            ) : (
-              <Card>
-                <CardHeader>
-                  <CardTitle>Calendar View</CardTitle>
-                  <CardDescription>Tasks plotted by due date</CardDescription>
-                </CardHeader>
-                <CardContent>
-                  <div className="text-center py-12">
-                    <CalendarViewIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-                    <h3 className="text-lg font-medium">Calendar View</h3>
-                    <p className="text-muted-foreground">Calendar integration coming soon</p>
+                <div className="grid grid-cols-2 gap-4">
+                  <div>
+                    <Label htmlFor="due_date">Due Date</Label>
+                    <Input
+                      id="due_date"
+                      type="date"
+                      value={newTask.due_date}
+                      onChange={(e) => setNewTask({ ...newTask, due_date: e.target.value })}
+                    />
                   </div>
-                </CardContent>
-              </Card>
-            )}
-          </main>
+                  
+                  <div>
+                    <Label>Priority</Label>
+                    <Select value={newTask.priority} onValueChange={(value) => setNewTask({ ...newTask, priority: value as TaskPriority })}>
+                      <SelectTrigger>
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="critical">Critical</SelectItem>
+                        <SelectItem value="high">High</SelectItem>
+                        <SelectItem value="medium">Medium</SelectItem>
+                        <SelectItem value="low">Low</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsCreateTaskOpen(false)}>
+                  Cancel
+                </Button>
+                <Button onClick={handleCreateTask}>
+                  Create Task
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
         </div>
       </div>
+
+      {/* Task Content */}
+      {viewMode === 'list' ? (
+        <Card>
+          <CardHeader>
+            <CardTitle>Task List</CardTitle>
+            <CardDescription>
+              {filteredTasks.length} of {totalTasks} tasks
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Task</TableHead>
+                  <TableHead>Assigned To</TableHead>
+                  <TableHead>Priority</TableHead>
+                  <TableHead>Due Date</TableHead>
+                  <TableHead>Status</TableHead>
+                  <TableHead>Module</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                {filteredTasks.map((task) => {
+                  const PriorityIcon = priorityConfig[task.priority].icon;
+                  
+                  return (
+                    <TableRow 
+                      key={task.id} 
+                      className={cn("cursor-pointer hover:bg-muted/50", getTaskRowClass(task))}
+                      onClick={() => setSelectedTask(task)}
+                    >
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="font-medium">{task.title}</div>
+                          <div className="text-sm text-muted-foreground truncate max-w-sm">
+                            {task.description}
+                          </div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <div className="space-y-1">
+                          <div className="font-medium">{task.assigned_to || 'Unassigned'}</div>
+                          <div className="text-sm text-muted-foreground">Staff</div>
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={priorityConfig[task.priority].color}>
+                          <PriorityIcon className="w-3 h-3 mr-1" />
+                          {priorityConfig[task.priority].label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="text-sm">
+                          {task.due_date ? format(new Date(task.due_date), "MMM dd, yyyy") : 'No due date'}
+                        </div>
+                      </TableCell>
+                      <TableCell>
+                        <Badge className={statusConfig[task.status].color}>
+                          {statusConfig[task.status].label}
+                        </Badge>
+                      </TableCell>
+                      <TableCell>
+                        <div className="flex items-center gap-2">
+                          <FileText className="h-4 w-4 text-muted-foreground" />
+                          <span className="text-sm">General</span>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+            
+            {filteredTasks.length === 0 && (
+              <div className="text-center py-8">
+                <CheckSquare className="h-12 w-12 text-muted-foreground mx-auto mb-4" />
+                <h3 className="text-lg font-medium">No tasks found</h3>
+                <p className="text-muted-foreground">Try adjusting your filters or create a new task.</p>
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardHeader>
+            <CardTitle>Calendar View</CardTitle>
+            <CardDescription>Tasks plotted by due date</CardDescription>
+          </CardHeader>
+          <CardContent>
+            <div className="text-center py-12">
+              <CalendarViewIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
+              <h3 className="text-lg font-medium">Calendar View</h3>
+              <p className="text-muted-foreground">Calendar integration coming soon</p>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Task Detail Sheet */}
       <Sheet open={!!selectedTask} onOpenChange={() => setSelectedTask(null)}>
