@@ -354,6 +354,32 @@ export type Database = {
         }
         Returns: string
       }
+      get_all_user_profiles: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          created_at: string
+          full_name: string
+          id: string
+          organization_name: string
+          phone: string
+          updated_at: string
+          user_id: string
+          user_roles: Json
+        }[]
+      }
+      get_user_profile_by_id: {
+        Args: { target_user_id: string }
+        Returns: {
+          created_at: string
+          full_name: string
+          id: string
+          organization_name: string
+          phone: string
+          updated_at: string
+          user_id: string
+          user_roles: Json
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
