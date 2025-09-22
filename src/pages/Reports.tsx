@@ -3,8 +3,8 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { Button } from "@/components/ui/button";
 import { Bell, Plus } from "lucide-react";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { UserMenu } from "@/components/UserMenu";
 import { ReportsList } from "@/components/ReportsList";
 import { ReportWizard } from "@/components/ReportWizard";
 import { ReportViewer } from "@/components/ReportViewer";
@@ -83,16 +83,8 @@ export default function Reports() {
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span>
               </Button>
               
-              <div className="flex items-center gap-3 pl-4 border-l border-border/50">
-                <Avatar className="h-9 w-9 ring-2 ring-border">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
-                    JD
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden sm:block">
-                  <div className="text-sm font-medium">John Doe</div>
-                  <div className="text-xs text-muted-foreground font-light">Compliance Officer</div>
-                </div>
+              <div className="pl-4 border-l border-border/50">
+                <UserMenu />
               </div>
             </div>
           </header>

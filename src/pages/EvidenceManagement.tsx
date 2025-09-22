@@ -10,8 +10,8 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { EvidenceUpload } from "@/components/EvidenceUpload";
+import { UserMenu } from "@/components/UserMenu";
 import { EvidenceDetail } from "@/components/EvidenceDetail";
 import { 
   Search, 
@@ -71,16 +71,8 @@ export default function EvidenceManagement() {
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span>
               </Button>
               
-              <div className="flex items-center gap-3 pl-4 border-l border-border/50">
-                <Avatar className="h-9 w-9 ring-2 ring-border">
-                  <AvatarFallback className="bg-primary text-primary-foreground text-sm font-medium">
-                    JD
-                  </AvatarFallback>
-                </Avatar>
-                <div className="hidden sm:block">
-                  <div className="text-sm font-medium">John Doe</div>
-                  <div className="text-xs text-muted-foreground font-light">Compliance Officer</div>
-                </div>
+              <div className="pl-4 border-l border-border/50">
+                <UserMenu />
               </div>
             </div>
           </header>
