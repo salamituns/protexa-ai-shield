@@ -13,6 +13,7 @@ import Tasks from "./pages/Tasks";
 import AuditLogs from "./pages/AuditLogs";
 import Settings from "./pages/Settings";
 import UserAuth from "./pages/UserAuth";
+import UserManagement from "./pages/UserManagement";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -59,6 +60,11 @@ const App = () => (
             <Route path="/settings" element={
               <ProtectedRoute requiredRole="admin">
                 <Settings />
+              </ProtectedRoute>
+            } />
+            <Route path="/user-management" element={
+              <ProtectedRoute requiredRole="admin">
+                <UserManagement />
               </ProtectedRoute>
             } />
             {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}

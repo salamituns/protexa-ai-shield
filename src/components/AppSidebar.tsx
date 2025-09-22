@@ -8,8 +8,10 @@ import {
   BarChart3, 
   ScrollText, 
   Settings,
+  Users,
 } from "lucide-react";
 import protexaLogo from "@/assets/protexa-logo.png";
+import { useAuth } from "@/hooks/useAuth";
 
 import {
   Sidebar,
@@ -66,7 +68,16 @@ const settingsItems = [
 
 export function AppSidebar() {
   const location = useLocation();
+  const { isAdmin } = useAuth();
   const currentPath = location.pathname;
+
+  const adminItems = [
+    {
+      title: "User Management",
+      url: "/user-management",
+      icon: Users,
+    }
+  ];
 
   return (
     <Sidebar className="border-r border-sidebar-border bg-sidebar-background">
@@ -114,6 +125,35 @@ export function AppSidebar() {
               </SidebarMenu>
             </SidebarGroupContent>
           </SidebarGroup>
+
+          {/* Admin Section */}
+          {isAdmin() && (
+            <SidebarGroup className="pb-8">
+              <SidebarGroupLabel className="text-xs font-medium text-sidebar-foreground/50 mb-4 uppercase tracking-wider">
+                Administration
+              </SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu className="space-y-2">
+                  {adminItems.map((item) => (
+                    <SidebarMenuItem key={item.url}>
+                      <SidebarMenuButton 
+                        asChild
+                        className={cn(
+                          "w-full justify-start gap-4 px-4 py-3 rounded-xl hover:bg-sidebar-accent transition-all duration-200 font-light",
+                          currentPath === item.url && "bg-sidebar-accent text-sidebar-accent-foreground font-medium"
+                        )}
+                      >
+                        <NavLink to={item.url}>
+                          <item.icon className="h-4 w-4" />
+                          <span className="text-sm">{item.title}</span>
+                        </NavLink>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
+          )}
 
           {/* Settings */}
           <SidebarGroup>

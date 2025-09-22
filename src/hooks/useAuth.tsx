@@ -128,25 +128,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
     });
 
-    // Create profile and assign default role if signup successful
-    if (data.user && !error) {
-      // Create profile
-      await supabase
-        .from('profiles')
-        .insert({
-          user_id: data.user.id,
-          full_name: fullName,
-        });
-
-      // Assign default role (staff)
-      await supabase
-        .from('user_roles')
-        .insert({
-          user_id: data.user.id,
-          role: 'staff',
-        });
-    }
-
+    // Profile and role creation is now handled by database trigger
     return { error };
   };
 
