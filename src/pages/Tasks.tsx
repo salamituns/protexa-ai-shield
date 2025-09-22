@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/AppSidebar";
+import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -146,7 +145,7 @@ export default function Tasks() {
   };
 
   return (
-    <SidebarProvider>
+    <Layout title="Tasks & Deadlines" subtitle="Stay on top of compliance activities, assignments, and key deadlines">
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
         
@@ -606,6 +605,6 @@ export default function Tasks() {
           )}
         </SheetContent>
       </Sheet>
-    </SidebarProvider>
+    </Layout>
   );
 }

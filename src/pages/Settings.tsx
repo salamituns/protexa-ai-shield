@@ -1,6 +1,4 @@
 import { useState } from "react";
-import { SidebarProvider } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/AppSidebar";
 import { useUsers } from "@/hooks/useUsers";
 import { useAuth } from "@/hooks/useAuth";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Separator } from "@/components/ui/separator";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { useToast } from "@/hooks/use-toast";
+import { Layout } from "@/components/Layout";
 import { 
   User, 
   Building2, 
@@ -87,21 +86,8 @@ const Settings = () => {
   };
 
   return (
-    <SidebarProvider>
-      <div className="min-h-screen flex w-full bg-background">
-        <AppSidebar />
-        <main className="flex-1 overflow-auto">
-          <div className="p-6 space-y-8">
-            {/* Page Header */}
-            <div className="space-y-2">
-              <h1 className="text-3xl font-bold text-foreground">Settings</h1>
-              <p className="text-muted-foreground">
-                Manage account preferences, users, and system configurations.
-              </p>
-            </div>
-
-            {/* Settings Content */}
-            <Tabs defaultValue="profile" className="w-full">
+    <Layout title="Settings" subtitle="Manage account preferences, users, and system configurations">
+      <Tabs defaultValue="profile" className="w-full">
               <TabsList className="grid w-full grid-cols-6">
                 <TabsTrigger value="profile" className="flex items-center gap-2">
                   <User className="h-4 w-4" />
@@ -627,11 +613,8 @@ const Settings = () => {
                   </CardContent>
                 </Card>
               </TabsContent>
-            </Tabs>
-          </div>
-        </main>
-      </div>
-    </SidebarProvider>
+        </Tabs>
+    </Layout>
   );
 };
 

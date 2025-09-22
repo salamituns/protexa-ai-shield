@@ -1,6 +1,5 @@
 import { useState } from "react";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/AppSidebar";
+import { Layout } from "@/components/Layout";
 import { useAuditLogs } from "@/hooks/useAuditLogs";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -72,7 +71,7 @@ export default function AuditLogs() {
   };
 
   return (
-    <SidebarProvider>
+    <Layout title="Audit Logs (Immutable)" subtitle="A complete, tamper-proof record of all system changes and user activity">
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
         
@@ -407,6 +406,6 @@ export default function AuditLogs() {
           </main>
         </div>
       </div>
-    </SidebarProvider>
+    </Layout>
   );
 }

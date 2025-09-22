@@ -18,7 +18,12 @@ export class SecurityValidator {
   private _supabase: any;
 
   constructor(supabaseUrl: string, supabaseKey: string) {
-    this._supabase = createClient(supabaseUrl, supabaseKey);
+    this._supabase = createClient(supabaseUrl, supabaseKey, {
+      auth: {
+        persistSession: false,
+        autoRefreshToken: false
+      }
+    });
   }
 
   get supabase() {

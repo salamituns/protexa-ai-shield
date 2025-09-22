@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { useRiskAssessments } from "@/hooks/useRiskAssessments";
 import { Skeleton } from "@/components/ui/skeleton";
-import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
-import { AppSidebar } from "@/components/AppSidebar";
+import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -63,7 +62,7 @@ export default function RiskAssessments() {
   };
 
   return (
-    <SidebarProvider>
+    <Layout title="Risk Assessments" subtitle="Comprehensive HIPAA compliance evaluation and scoring">
       <div className="min-h-screen flex w-full bg-background">
         <AppSidebar />
         
@@ -321,10 +320,7 @@ export default function RiskAssessments() {
                   </div>
                 )}
               </TabsContent>
-            </Tabs>
-          </main>
-        </div>
-      </div>
-    </SidebarProvider>
+        </Tabs>
+    </Layout>
   );
 }

@@ -11,6 +11,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogTrigger } from 
 import { Users, UserPlus, Mail, Shield, Calendar, Phone } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import { Navigate } from 'react-router-dom';
+import { Layout } from '@/components/Layout';
 
 const UserManagement = () => {
   const { isAdmin, userRole } = useAuth();
@@ -103,25 +104,20 @@ const UserManagement = () => {
   }
 
   return (
-    <div className="container mx-auto p-6 space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold flex items-center gap-2">
-            <Users className="h-8 w-8" />
-            User Management
-          </h1>
-          <p className="text-muted-foreground mt-2">
-            Manage user accounts and roles in the system
-          </p>
-        </div>
-        
-        <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
-          <DialogTrigger asChild>
-            <Button className="flex items-center gap-2">
-              <UserPlus className="h-4 w-4" />
-              Invite User
-            </Button>
-          </DialogTrigger>
+    <Layout title="User Management" subtitle="Manage user accounts and roles in the system">
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Users className="h-6 w-6 text-primary" />
+            <span className="text-lg font-medium">All Users</span>
+          </div>
+          <Dialog open={showCreateDialog} onOpenChange={setShowCreateDialog}>
+            <DialogTrigger asChild>
+              <Button className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4" />
+                Invite User
+              </Button>
+            </DialogTrigger>
           <DialogContent>
             <DialogHeader>
               <DialogTitle>Invite New User</DialogTitle>
@@ -306,6 +302,7 @@ const UserManagement = () => {
         </CardContent>
       </Card>
     </div>
+  </Layout>
   );
 };
 
