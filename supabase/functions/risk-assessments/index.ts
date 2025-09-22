@@ -98,7 +98,7 @@ serve(async (req) => {
         validationErrors.push(...validator.validateStringLength(assessmentData, 'title', 1, 255));
         
         if (assessmentData.assessment_type) {
-          const validTypes = ['general', 'technical', 'administrative', 'physical'];
+          const validTypes = ['general', 'technical', 'administrative', 'physical', 'hipaa'];
           if (!validTypes.includes(assessmentData.assessment_type)) {
             validationErrors.push({ field: 'assessment_type', message: 'Invalid assessment type' });
           }
@@ -173,7 +173,7 @@ serve(async (req) => {
         }
 
         if (updateData.assessment_type) {
-          const validTypes = ['general', 'technical', 'administrative', 'physical'];
+          const validTypes = ['general', 'technical', 'administrative', 'physical', 'hipaa'];
           if (!validTypes.includes(updateData.assessment_type)) {
             return validator.createErrorResponse('Invalid assessment type', 400, corsHeaders);
           }
