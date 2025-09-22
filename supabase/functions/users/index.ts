@@ -42,15 +42,9 @@ serve(async (req) => {
             return validator.createErrorResponse('Access denied', 403, corsHeaders);
           }
 
-          // Get single user profile with role
+          // Get single user profile with role - use RPC to bypass RLS  
           const { data: profile, error: profileError } = await validator.supabase
-            .from('profiles')
-            .select(`
-              *,
-              user_roles (role)
-            `)
-            .eq('user_id', targetUserId)
-            .single();
+            .rpc('get_user_profile_by_id', { target_user_id: targetUserId });
 
           if (profileError) {
             await validator.logAuditEvent(context, 'user_read_failed', 'user', targetUserId, { error: profileError.message }, false, profileError.message);
@@ -64,15 +58,9 @@ serve(async (req) => {
         } else {
           // Get all users (admin only) or current user profile
           if (!isAdmin) {
-            // Return only current user's profile
+            // Return only current user's profile - use RPC to bypass RLS
             const { data: profile, error } = await validator.supabase
-              .from('profiles')
-              .select(`
-                *,
-                user_roles (role)
-              `)
-              .eq('user_id', context.user.id)
-              .single();
+              .rpc('get_user_profile_by_id', { target_user_id: context.user.id });
 
             if (error) {
               await validator.logAuditEvent(context, 'user_profile_read_failed', 'user', context.user.id, { error: error.message }, false, error.message);
@@ -85,14 +73,9 @@ serve(async (req) => {
             });
           }
 
-          // Admin can see all users
+          // Admin can see all users - use RPC to bypass RLS
           const { data: profiles, error } = await validator.supabase
-            .from('profiles')
-            .select(`
-              *,
-              user_roles (role)
-            `)
-            .order('created_at', { ascending: false });
+            .rpc('get_all_user_profiles');
 
           if (error) {
             await validator.logAuditEvent(context, 'users_list_failed', 'user', undefined, { error: error.message }, false, error.message);
