@@ -42,14 +42,24 @@ export const useEvidence = () => {
 
   const createEvidence = async (evidenceData: Partial<Evidence>) => {
     try {
+      console.log('useEvidence: Creating evidence with data:', evidenceData);
       const newEvidence = await callFunction('evidence', 'POST', evidenceData);
-      setEvidence(prev => [newEvidence, ...prev]);
+      console.log('useEvidence: Received new evidence from API:', newEvidence);
+      
+      setEvidence(prev => {
+        console.log('useEvidence: Previous evidence state:', prev);
+        const updated = [newEvidence, ...prev];
+        console.log('useEvidence: Updated evidence state:', updated);
+        return updated;
+      });
+      
       toast({
         title: "Success",
         description: "Evidence uploaded successfully",
       });
       return newEvidence;
     } catch (error) {
+      console.error('useEvidence: Error creating evidence:', error);
       toast({
         title: "Error",
         description: error instanceof Error ? error.message : "Failed to upload evidence",

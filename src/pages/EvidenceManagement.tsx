@@ -22,7 +22,8 @@ import {
   Grid3X3,
   List,
   FileText,
-  Bell
+  Bell,
+  RefreshCw
 } from "lucide-react";
 import { format } from "date-fns";
 
@@ -39,10 +40,17 @@ export default function EvidenceManagement() {
 
   // Filter evidence based on user role
   const userEvidence = useMemo(() => {
+    console.log('EvidenceManagement: Raw evidence data:', evidence);
+    console.log('EvidenceManagement: User ID:', user?.id);
+    console.log('EvidenceManagement: Is Admin:', isAdmin());
+    
     if (isAdmin()) {
+      console.log('EvidenceManagement: Admin - showing all evidence');
       return evidence; // Admins see all evidence
     } else {
-      return evidence?.filter(item => item.uploaded_by === user?.id) || []; // Regular users see only their own
+      const filtered = evidence?.filter(item => item.uploaded_by === user?.id) || []; // Regular users see only their own
+      console.log('EvidenceManagement: User - filtered evidence:', filtered);
+      return filtered;
     }
   }, [evidence, user?.id, isAdmin]);
 
@@ -57,9 +65,14 @@ export default function EvidenceManagement() {
   }) || [];
 
   const handleUploadSuccess = (newEvidence: typeof evidence[0]) => {
+    console.log('EvidenceManagement: Upload success, new evidence:', newEvidence);
     setIsUploadOpen(false);
-    // The evidence list will be automatically updated by the useEvidence hook
-    // since createEvidence adds the new evidence to the state
+  };
+
+  const handleUploadComplete = () => {
+    console.log('EvidenceManagement: Upload complete, refreshing evidence list');
+    // Force refresh the evidence list to ensure it's up to date
+    fetchEvidence();
   };
 
   return (
@@ -104,6 +117,15 @@ export default function EvidenceManagement() {
                 <Button variant="outline" className="gap-2">
                   <FolderPlus className="h-4 w-4" />
                   New Category
+                </Button>
+                <Button 
+                  variant="outline" 
+                  onClick={() => fetchEvidence()} 
+                  disabled={loading}
+                  className="gap-2"
+                >
+                  <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+                  Refresh
                 </Button>
               </div>
               
@@ -273,7 +295,10 @@ export default function EvidenceManagement() {
               <DialogTitle>Upload Evidence</DialogTitle>
               <DialogDescription>Upload compliance documentation for HIPAA audit trail</DialogDescription>
             </DialogHeader>
-            <EvidenceUpload onSuccess={handleUploadSuccess} />
+            <EvidenceUpload 
+              onSuccess={handleUploadSuccess} 
+              onUploadComplete={handleUploadComplete}
+            />
           </DialogContent>
         </Dialog>
 

@@ -27,9 +27,10 @@ interface EvidenceUploadProps {
     created_at: string;
     updated_at: string;
   }) => void;
+  onUploadComplete?: () => void; // New callback for when upload is complete
 }
 
-export const EvidenceUpload = ({ onSuccess }: EvidenceUploadProps) => {
+export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadProps) => {
   const { toast } = useToast();
   const { createEvidence } = useEvidence();
   const [file, setFile] = useState<File | null>(null);
@@ -235,7 +236,9 @@ export const EvidenceUpload = ({ onSuccess }: EvidenceUploadProps) => {
         // uploaded_by will be set by the backend from the authenticated user
       };
 
+      console.log('Creating evidence with data:', evidenceData);
       const newEvidence = await createEvidence(evidenceData);
+      console.log('Created evidence:', newEvidence);
       
       setProgress(100);
 
@@ -246,6 +249,9 @@ export const EvidenceUpload = ({ onSuccess }: EvidenceUploadProps) => {
 
       // Call onSuccess with the actual evidence data
       onSuccess(newEvidence);
+
+      // Call onUploadComplete to notify parent component
+      onUploadComplete?.();
 
       // Reset form
       setFile(null);
