@@ -46,12 +46,14 @@ type TaskPriority = 'high' | 'medium' | 'low' | 'critical';
 type TaskModule = 'risk-assessment' | 'evidence' | 'audit-logs' | 'reports' | 'general';
 
 const priorityConfig = {
+  critical: { label: "Critical", color: "bg-red-200 text-red-900", icon: AlertTriangle },
   high: { label: "High", color: "bg-red-100 text-red-800", icon: AlertTriangle },
   medium: { label: "Medium", color: "bg-yellow-100 text-yellow-800", icon: Clock },
   low: { label: "Low", color: "bg-green-100 text-green-800", icon: Target }
 };
 
 const statusConfig = {
+  'pending': { label: "Pending", color: "bg-gray-100 text-gray-800" },
   'not-started': { label: "Not Started", color: "bg-gray-100 text-gray-800" },
   'in-progress': { label: "In Progress", color: "bg-blue-100 text-blue-800" },
   'completed': { label: "Completed", color: "bg-green-100 text-green-800" },
@@ -67,7 +69,17 @@ const moduleConfig = {
 };
 
 export default function Tasks() {
-  const { tasks, loading, createTask, updateTask, deleteTask } = useTasks();
+  const { 
+    tasks, 
+    loading, 
+    createTask, 
+    updateTask, 
+    deleteTask, 
+    fetchTaskComments, 
+    addTaskComment, 
+    updateTaskComment, 
+    deleteTaskComment 
+  } = useTasks();
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPriority, setFilterPriority] = useState<string>('all');
@@ -81,6 +93,9 @@ export default function Tasks() {
     priority: 'medium' as TaskPriority,
     due_date: new Date().toISOString().split('T')[0]
   });
+  const [newComment, setNewComment] = useState('');
+  const [editingComment, setEditingComment] = useState<string | null>(null);
+  const [editCommentContent, setEditCommentContent] = useState('');
 
   // Calculate statistics
   const totalTasks = tasks?.length || 0;
@@ -129,6 +144,56 @@ export default function Tasks() {
       });
     } catch (error) {
       console.error('Error updating task:', error);
+    }
+  };
+
+  const handleAddComment = async () => {
+    if (!selectedTask || !newComment.trim()) return;
+    
+    try {
+      await addTaskComment(selectedTask.id, newComment.trim());
+      setNewComment('');
+    } catch (error) {
+      console.error('Error adding comment:', error);
+    }
+  };
+
+  const handleEditComment = (commentId: string, currentContent: string) => {
+    setEditingComment(commentId);
+    setEditCommentContent(currentContent);
+  };
+
+  const handleUpdateComment = async () => {
+    if (!selectedTask || !editingComment || !editCommentContent.trim()) return;
+    
+    try {
+      await updateTaskComment(selectedTask.id, editingComment, editCommentContent.trim());
+      setEditingComment(null);
+      setEditCommentContent('');
+    } catch (error) {
+      console.error('Error updating comment:', error);
+    }
+  };
+
+  const handleDeleteComment = async (commentId: string) => {
+    if (!selectedTask) return;
+    
+    try {
+      await deleteTaskComment(selectedTask.id, commentId);
+    } catch (error) {
+      console.error('Error deleting comment:', error);
+    }
+  };
+
+  const handleTaskSelect = async (task: typeof tasks[0]) => {
+    setSelectedTask(task);
+    // Fetch comments when task is selected
+    if (!task.comments) {
+      try {
+        await fetchTaskComments(task.id);
+      } catch (error) {
+        console.error('Error fetching comments:', error);
+      }
     }
   };
 
@@ -244,6 +309,7 @@ export default function Tasks() {
             </SelectTrigger>
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
+              <SelectItem value="pending">Pending</SelectItem>
               <SelectItem value="not-started">Not Started</SelectItem>
               <SelectItem value="in-progress">In Progress</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
@@ -389,7 +455,7 @@ export default function Tasks() {
                     <TableRow 
                       key={task.id} 
                       className={cn("cursor-pointer hover:bg-muted/50", getTaskRowClass(task))}
-                      onClick={() => setSelectedTask(task)}
+                      onClick={() => handleTaskSelect(task)}
                     >
                       <TableCell>
                         <div className="space-y-1">
@@ -535,20 +601,90 @@ export default function Tasks() {
                 <div>
                   <Label className="text-sm font-medium">Comments</Label>
                   <div className="mt-2 space-y-2">
-                    <div className="p-3 bg-muted rounded-lg">
-                      <div className="flex items-center gap-2 mb-1">
-                        <Avatar className="h-6 w-6">
-                          <AvatarFallback className="text-xs">JD</AvatarFallback>
-                        </Avatar>
-                        <span className="text-sm font-medium">John Doe</span>
-                        <span className="text-xs text-muted-foreground">2 hours ago</span>
+                    {selectedTask.comments && selectedTask.comments.length > 0 ? (
+                      selectedTask.comments.map((comment) => (
+                        <div key={comment.id} className="p-3 bg-muted rounded-lg">
+                          <div className="flex items-center justify-between mb-1">
+                            <div className="flex items-center gap-2">
+                              <Avatar className="h-6 w-6">
+                                <AvatarFallback className="text-xs">
+                                  {comment.user?.full_name?.charAt(0) || comment.user?.email?.charAt(0) || 'U'}
+                                </AvatarFallback>
+                              </Avatar>
+                              <span className="text-sm font-medium">
+                                {comment.user?.full_name || comment.user?.email || 'Unknown User'}
+                              </span>
+                              <span className="text-xs text-muted-foreground">
+                                {format(new Date(comment.created_at), "MMM dd, yyyy 'at' h:mm a")}
+                              </span>
+                            </div>
+                            <div className="flex gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleEditComment(comment.id, comment.content)}
+                                className="h-6 w-6 p-0"
+                              >
+                                <Settings className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteComment(comment.id)}
+                                className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                              >
+                                ×
+                              </Button>
+                            </div>
+                          </div>
+                          {editingComment === comment.id ? (
+                            <div className="space-y-2">
+                              <Textarea
+                                value={editCommentContent}
+                                onChange={(e) => setEditCommentContent(e.target.value)}
+                                className="min-h-[60px]"
+                              />
+                              <div className="flex gap-2">
+                                <Button size="sm" onClick={handleUpdateComment}>
+                                  Save
+                                </Button>
+                                <Button 
+                                  size="sm" 
+                                  variant="outline" 
+                                  onClick={() => {
+                                    setEditingComment(null);
+                                    setEditCommentContent('');
+                                  }}
+                                >
+                                  Cancel
+                                </Button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-sm">{comment.content}</p>
+                          )}
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-4 text-muted-foreground">
+                        <p className="text-sm">No comments yet</p>
                       </div>
-                      <p className="text-sm">Started working on this task. Will have initial draft ready by tomorrow.</p>
-                    </div>
+                    )}
                     
                     <div className="flex gap-2">
-                      <Input placeholder="Add a comment..." className="flex-1" />
-                      <Button size="sm">Post</Button>
+                      <Textarea
+                        placeholder="Add a comment..."
+                        value={newComment}
+                        onChange={(e) => setNewComment(e.target.value)}
+                        className="flex-1 min-h-[60px]"
+                      />
+                      <Button 
+                        size="sm" 
+                        onClick={handleAddComment}
+                        disabled={!newComment.trim()}
+                      >
+                        Post
+                      </Button>
                     </div>
                   </div>
                 </div>

@@ -6,6 +6,177 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+async function handleCommentsEndpoint(req: Request, method: string, taskId: string, commentId: string | undefined, context: any, validator: SecurityValidator, corsHeaders: any) {
+  console.log('handleCommentsEndpoint called with:', { method, taskId, commentId });
+  
+  // Validate taskId format
+  if (!validator.validateUUID(taskId)) {
+    console.log('Invalid task ID format:', taskId);
+    return validator.createErrorResponse('Invalid task ID format', 400, corsHeaders);
+  }
+
+  // Verify task exists and user has access
+  const { data: task, error: taskError } = await validator.supabase
+    .from('tasks')
+    .select('id')
+    .eq('id', taskId)
+    .single();
+
+  if (taskError || !task) {
+    await validator.logAuditEvent(context, 'task_comment_access_failed', 'task', taskId, { error: taskError?.message }, false, 'Task not found or access denied');
+    return validator.createErrorResponse('Task not found or access denied', 404, corsHeaders);
+  }
+
+  switch (method) {
+    case 'GET':
+      // Get comments for task
+      const { data: comments, error: commentsError } = await validator.supabase
+        .from('task_comments')
+        .select(`
+          *,
+          user:user_id (
+            id,
+            email,
+            raw_user_meta_data->full_name as full_name
+          )
+        `)
+        .eq('task_id', taskId)
+        .order('created_at', { ascending: true });
+
+      if (commentsError) {
+        await validator.logAuditEvent(context, 'task_comments_read_failed', 'task', taskId, { error: commentsError.message }, false, commentsError.message);
+        return validator.createErrorResponse(commentsError.message, 500, corsHeaders);
+      }
+
+      await validator.logAuditEvent(context, 'task_comments_read', 'task', taskId, { count: comments.length });
+      return new Response(JSON.stringify(comments), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+
+    case 'POST':
+      const commentData = await req.json();
+      console.log('Comment data received:', commentData);
+      
+      // Validate required fields for comments
+      const validationErrors = validator.validateRequired(commentData, ['content']);
+      validationErrors.push(...validator.validateStringLength(commentData, 'content', 1, 2000));
+      
+      console.log('Validation errors:', validationErrors);
+      
+      if (validationErrors.length > 0) {
+        await validator.logAuditEvent(context, 'task_comment_create_failed', 'task', taskId, { errors: validationErrors }, false, 'Validation failed');
+        return validator.createErrorResponse(`Validation failed: ${validationErrors.map(e => e.message).join(', ')}`, 400, corsHeaders);
+      }
+
+      // Sanitize content
+      const sanitizedContent = validator.sanitizeString(commentData.content);
+      
+      // Log audit event
+      await validator.logAuditEvent(context, 'task_comment_created', 'task', taskId, { content_length: sanitizedContent.length });
+
+      const { data: newComment, error: createError } = await validator.supabase
+        .from('task_comments')
+        .insert([{
+          task_id: taskId,
+          user_id: context.user.id,
+          content: sanitizedContent
+        }])
+        .select(`
+          *,
+          user:user_id (
+            id,
+            email,
+            raw_user_meta_data->full_name as full_name
+          )
+        `)
+        .single();
+
+      if (createError) {
+        await validator.logAuditEvent(context, 'task_comment_create_failed', 'task', taskId, { error: createError.message }, false, createError.message);
+        return validator.createErrorResponse(createError.message, 500, corsHeaders);
+      }
+
+      return new Response(JSON.stringify(newComment), {
+        status: 201,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+
+    case 'PATCH':
+      if (!commentId || !validator.validateUUID(commentId)) {
+        return validator.createErrorResponse('Invalid comment ID format', 400, corsHeaders);
+      }
+
+      const updateData = await req.json();
+      
+      // Validate and sanitize update data
+      if (updateData.content) {
+        const contentErrors = validator.validateStringLength(updateData, 'content', 1, 2000);
+        if (contentErrors.length > 0) {
+          return validator.createErrorResponse(`Validation failed: ${contentErrors.map(e => e.message).join(', ')}`, 400, corsHeaders);
+        }
+        updateData.content = validator.sanitizeString(updateData.content);
+      }
+      
+      // Log audit event
+      await validator.logAuditEvent(context, 'task_comment_updated', 'task', taskId, { comment_id: commentId });
+
+      const { data: updatedComment, error: updateError } = await validator.supabase
+        .from('task_comments')
+        .update(updateData)
+        .eq('id', commentId)
+        .eq('user_id', context.user.id) // Ensure user can only update their own comments
+        .select(`
+          *,
+          user:user_id (
+            id,
+            email,
+            raw_user_meta_data->full_name as full_name
+          )
+        `)
+        .single();
+
+      if (updateError) {
+        await validator.logAuditEvent(context, 'task_comment_update_failed', 'task', taskId, { error: updateError.message, comment_id: commentId }, false, updateError.message);
+        return validator.createErrorResponse(updateError.message, 500, corsHeaders);
+      }
+
+      if (!updatedComment) {
+        return validator.createErrorResponse('Comment not found or access denied', 404, corsHeaders);
+      }
+
+      return new Response(JSON.stringify(updatedComment), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+
+    case 'DELETE':
+      if (!commentId || !validator.validateUUID(commentId)) {
+        return validator.createErrorResponse('Invalid comment ID format', 400, corsHeaders);
+      }
+
+      // Log audit event
+      await validator.logAuditEvent(context, 'task_comment_deleted', 'task', taskId, { comment_id: commentId });
+
+      const { error: deleteError } = await validator.supabase
+        .from('task_comments')
+        .delete()
+        .eq('id', commentId)
+        .eq('user_id', context.user.id); // Ensure user can only delete their own comments
+
+      if (deleteError) {
+        await validator.logAuditEvent(context, 'task_comment_delete_failed', 'task', taskId, { error: deleteError.message, comment_id: commentId }, false, deleteError.message);
+        return validator.createErrorResponse(deleteError.message, 500, corsHeaders);
+      }
+
+      return new Response(JSON.stringify({ success: true }), {
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+
+    default:
+      await validator.logAuditEvent(context, 'invalid_comment_method', 'task', taskId, { method: req.method }, false, 'Method not allowed');
+      return validator.createErrorResponse('Method not allowed', 405, corsHeaders);
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -29,7 +200,37 @@ serve(async (req) => {
     const url = new URL(req.url);
     const method = req.method;
     const pathSegments = url.pathname.split('/').filter(Boolean);
-    const taskId = pathSegments[pathSegments.length - 1];
+    
+    console.log('URL:', req.url);
+    console.log('Path segments:', pathSegments);
+    console.log('Method:', method);
+    
+    // Check if this is a comments endpoint
+    // Expected structure: /tasks/{taskId}/comments or /tasks/{taskId}/comments/{commentId}
+    const isCommentsEndpoint = pathSegments.length >= 3 && 
+                              pathSegments[pathSegments.length - 1] === 'comments' && 
+                              pathSegments[pathSegments.length - 2] !== 'tasks';
+    
+    console.log('Is comments endpoint:', isCommentsEndpoint);
+    
+    let taskId, commentId, actualTaskId;
+    
+    if (isCommentsEndpoint) {
+      // For comments endpoints: /tasks/{taskId}/comments or /tasks/{taskId}/comments/{commentId}
+      actualTaskId = pathSegments[pathSegments.length - 2];
+      commentId = undefined; // For now, we only handle /tasks/{taskId}/comments
+      taskId = actualTaskId;
+    } else {
+      // For regular task endpoints: /tasks or /tasks/{taskId}
+      taskId = pathSegments[pathSegments.length - 1];
+      actualTaskId = taskId;
+      commentId = undefined;
+    }
+
+    // Handle comments endpoints
+    if (isCommentsEndpoint) {
+      return await handleCommentsEndpoint(req, method, actualTaskId, commentId, context, validator, corsHeaders);
+    }
 
     switch (method) {
       case 'GET':

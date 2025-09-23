@@ -2,6 +2,20 @@ import { useState, useEffect } from 'react';
 import { useSupabaseFunction } from './useSupabaseFunction';
 import { useToast } from '@/hooks/use-toast';
 
+export interface TaskComment {
+  id: string;
+  task_id: string;
+  user_id: string;
+  content: string;
+  created_at: string;
+  updated_at: string;
+  user?: {
+    id: string;
+    email: string;
+    full_name?: string;
+  };
+}
+
 export interface Task {
   id: string;
   title: string;
@@ -14,6 +28,7 @@ export interface Task {
   created_at: string;
   updated_at: string;
   completed_at?: string;
+  comments?: TaskComment[];
 }
 
 export const useTasks = () => {
@@ -96,6 +111,99 @@ export const useTasks = () => {
     }
   };
 
+  const fetchTaskComments = async (taskId: string) => {
+    try {
+      const comments = await callFunction(`tasks/${taskId}/comments`);
+      setTasks(prev => prev.map(task => 
+        task.id === taskId ? { ...task, comments } : task
+      ));
+      return comments;
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to fetch comments",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const addTaskComment = async (taskId: string, content: string) => {
+    try {
+      const newComment = await callFunction(`tasks/${taskId}/comments`, 'POST', { content });
+      setTasks(prev => prev.map(task => 
+        task.id === taskId 
+          ? { ...task, comments: [...(task.comments || []), newComment] }
+          : task
+      ));
+      toast({
+        title: "Success",
+        description: "Comment added successfully",
+      });
+      return newComment;
+    } catch (error) {
+      console.error('Error adding comment:', error);
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to add comment",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const updateTaskComment = async (taskId: string, commentId: string, content: string) => {
+    try {
+      const updatedComment = await callFunction(`tasks/${taskId}/comments/${commentId}`, 'PATCH', { content });
+      setTasks(prev => prev.map(task => 
+        task.id === taskId 
+          ? { 
+              ...task, 
+              comments: task.comments?.map(comment => 
+                comment.id === commentId ? updatedComment : comment
+              ) || []
+            }
+          : task
+      ));
+      toast({
+        title: "Success",
+        description: "Comment updated successfully",
+      });
+      return updatedComment;
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to update comment",
+        variant: "destructive",
+      });
+      throw error;
+    }
+  };
+
+  const deleteTaskComment = async (taskId: string, commentId: string) => {
+    try {
+      await callFunction(`tasks/${taskId}/comments/${commentId}`, 'DELETE');
+      setTasks(prev => prev.map(task => 
+        task.id === taskId 
+          ? { 
+              ...task, 
+              comments: task.comments?.filter(comment => comment.id !== commentId) || []
+            }
+          : task
+      ));
+      toast({
+        title: "Success",
+        description: "Comment deleted successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: error instanceof Error ? error.message : "Failed to delete comment",
+        variant: "destructive",
+      });
+    }
+  };
+
   useEffect(() => {
     fetchTasks();
   }, []);
@@ -107,5 +215,9 @@ export const useTasks = () => {
     createTask,
     updateTask,
     deleteTask,
+    fetchTaskComments,
+    addTaskComment,
+    updateTaskComment,
+    deleteTaskComment,
   };
 };
