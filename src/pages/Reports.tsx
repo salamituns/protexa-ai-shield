@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { Button } from "@/components/ui/button";
@@ -10,13 +10,134 @@ import { ReportWizard } from "@/components/ReportWizard";
 import { ReportViewer } from "@/components/ReportViewer";
 import { ExecutiveSummary } from "@/components/ExecutiveSummary";
 import { useReports } from "@/hooks/useReports";
+import { useRiskAssessmentSessions } from "@/hooks/useRiskAssessmentSessions";
+import { useUsers } from "@/hooks/useUsers";
+import { useTasks } from "@/hooks/useTasks";
+import { useAuth } from "@/hooks/useAuth";
 import { Skeleton } from "@/components/ui/skeleton";
 
 export default function Reports() {
   const [showWizard, setShowWizard] = useState(false);
   const [selectedReport, setSelectedReport] = useState<string | null>(null);
   const [activeTab, setActiveTab] = useState("repository");
-  const { reports, loading, createReport } = useReports();
+  
+  const { user, isAdmin } = useAuth();
+  const { reports, loading: reportsLoading, createReport } = useReports();
+  const { sessions, loading: sessionsLoading } = useRiskAssessmentSessions();
+  const { users, loading: usersLoading } = useUsers();
+  const { tasks, loading: tasksLoading } = useTasks();
+
+  const loading = reportsLoading || sessionsLoading || usersLoading || tasksLoading;
+
+  // Calculate analytics data based on user role
+  const analyticsData = useMemo(() => {
+    if (loading) return null;
+
+    // Filter data based on user role
+    const userSessions = isAdmin() ? sessions : sessions.filter(s => s.user_id === user?.id);
+    const userTasks = isAdmin() ? tasks : tasks.filter(t => t.assigned_to === user?.id);
+    const userReports = isAdmin() ? reports : reports.filter(r => r.generated_by === user?.id);
+
+    // Calculate compliance metrics
+    const completedSessions = userSessions.filter(s => s.status === 'completed');
+    const averageScore = completedSessions.length > 0 
+      ? Math.round(completedSessions.reduce((sum, s) => sum + (s.risk_score || 0), 0) / completedSessions.length)
+      : 0;
+
+    // Calculate category scores
+    const categoryScores = {
+      administrative: 0,
+      physical: 0,
+      technical: 0
+    };
+
+    // For now, we'll use a simplified calculation based on overall scores
+    // In a real implementation, you'd calculate these from individual question responses
+    if (completedSessions.length > 0) {
+      const baseScore = averageScore;
+      categoryScores.administrative = Math.max(0, baseScore - 10);
+      categoryScores.physical = Math.max(0, baseScore - 15);
+      categoryScores.technical = Math.max(0, baseScore + 5);
+    }
+
+    // Calculate trends
+    const recentSessions = completedSessions
+      .sort((a, b) => new Date(b.completed_at || '').getTime() - new Date(a.completed_at || '').getTime())
+      .slice(0, 2);
+    
+    const scoreTrend = recentSessions.length >= 2 
+      ? (recentSessions[0].risk_score || 0) - (recentSessions[1].risk_score || 0)
+      : 0;
+
+    // Calculate task metrics
+    const overdueTasks = userTasks.filter(t => 
+      t.status !== 'completed' && 
+      t.due_date && 
+      new Date(t.due_date) < new Date()
+    );
+    
+    const criticalTasks = userTasks.filter(t => t.priority === 'critical' && t.status !== 'completed');
+
+    // Generate key findings from actual data
+    const keyRisks = [];
+    const keyStrengths = [];
+
+    // Add risks from low-scoring assessments
+    const lowScoreSessions = completedSessions.filter(s => (s.risk_score || 0) < 70);
+    lowScoreSessions.forEach(session => {
+      keyRisks.push(`${session.assessment_title} - Low Score (${session.risk_score}%)`);
+    });
+
+    // Add risks from overdue tasks
+    overdueTasks.forEach(task => {
+      keyRisks.push(`Overdue Task: ${task.title}`);
+    });
+
+    // Add risks from critical tasks
+    criticalTasks.forEach(task => {
+      if (!overdueTasks.find(ot => ot.id === task.id)) {
+        keyRisks.push(`Critical Task: ${task.title}`);
+      }
+    });
+
+    // Add strengths from high-scoring assessments
+    const highScoreSessions = completedSessions.filter(s => (s.risk_score || 0) >= 85);
+    highScoreSessions.forEach(session => {
+      keyStrengths.push(`${session.assessment_title} - High Score (${session.risk_score}%)`);
+    });
+
+    // Add completed tasks as strengths
+    const completedTasks = userTasks.filter(t => t.status === 'completed');
+    if (completedTasks.length > 0) {
+      keyStrengths.push(`${completedTasks.length} Tasks Completed`);
+    }
+
+    // Default strengths if none found
+    if (keyStrengths.length === 0) {
+      keyStrengths.push("No completed assessments yet", "Start your first assessment to see strengths");
+    }
+
+    // Default risks if none found
+    if (keyRisks.length === 0) {
+      keyRisks.push("No immediate risks identified", "Continue monitoring compliance status");
+    }
+
+    return {
+      averageScore,
+      scoreTrend,
+      categoryScores,
+      totalSessions: userSessions.length,
+      completedSessions: completedSessions.length,
+      totalTasks: userTasks.length,
+      completedTasks: completedTasks.length,
+      overdueTasks: overdueTasks.length,
+      criticalTasks: criticalTasks.length,
+      totalReports: userReports.length,
+      keyRisks: keyRisks.slice(0, 5), // Limit to 5 items
+      keyStrengths: keyStrengths.slice(0, 5), // Limit to 5 items
+      recentSessions: recentSessions.slice(0, 3) // Last 3 sessions for trends
+    };
+  }, [sessions, users, tasks, reports, loading, user, isAdmin]);
 
   const handleStartNewReport = () => {
     setShowWizard(true);
@@ -47,10 +168,13 @@ export default function Reports() {
     name: reports.find(r => r.id === selectedReport)!.title,
     type: reports.find(r => r.id === selectedReport)!.report_type,
     createdOn: new Date(reports.find(r => r.id === selectedReport)!.created_at).toLocaleDateString(),
-    createdBy: "System",
-    status: reports.find(r => r.id === selectedReport)!.status === 'completed' ? 'Completed' : 'Draft',
-    score: 75,
-    categories: { administrative: 70, physical: 75, technical: 80 }
+    createdBy: "System", // TODO: Look up actual user name
+    status: reports.find(r => r.id === selectedReport)!.status === 'completed' ? 'Completed' : 
+            reports.find(r => r.id === selectedReport)!.status === 'generating' ? 'In Progress' : 'Draft',
+    score: analyticsData?.averageScore || 0,
+    categories: analyticsData?.categoryScores || { administrative: 0, physical: 0, technical: 0 },
+    keyRisks: analyticsData?.keyRisks || [],
+    keyStrengths: analyticsData?.keyStrengths || []
   } : null;
 
   return (
@@ -113,9 +237,10 @@ export default function Reports() {
                       name: report.title,
                       type: report.report_type,
                       createdOn: new Date(report.created_at).toLocaleDateString(),
-                      createdBy: "System", // We'll need to enhance this with user lookup
-                      status: report.status === 'completed' ? 'Completed' : report.status === 'generating' ? 'In Progress' : 'Draft',
-                      score: 75, // Mock score for now
+                      createdBy: "System", // TODO: Look up actual user name
+                      status: report.status === 'completed' ? 'Completed' : 
+                              report.status === 'generating' ? 'In Progress' : 'Draft',
+                      score: analyticsData?.averageScore || 0,
                     }))} 
                     onViewReport={handleViewReport}
                   />
@@ -123,7 +248,13 @@ export default function Reports() {
               </TabsContent>
 
               <TabsContent value="executive" className="mt-8">
-                <ExecutiveSummary score={78} />
+                <ExecutiveSummary 
+                  score={analyticsData?.averageScore || 0}
+                  categoryScores={analyticsData?.categoryScores}
+                  keyRisks={analyticsData?.keyRisks}
+                  keyStrengths={analyticsData?.keyStrengths}
+                  scoreTrend={analyticsData?.scoreTrend}
+                />
               </TabsContent>
 
               <TabsContent value="wizard" className="mt-8">

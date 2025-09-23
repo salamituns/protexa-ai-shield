@@ -34,6 +34,8 @@ interface ReportData {
     physical: number;
     technical: number;
   };
+  keyRisks?: string[];
+  keyStrengths?: string[];
 }
 
 interface ReportViewerProps {
@@ -61,17 +63,14 @@ export function ReportViewer({ report }: ReportViewerProps) {
 
   const riskLevel = getRiskLevel(report.score);
 
-  const keyRisks = [
-    "Missing Facility Access Monitoring",
-    "Lack of Mobile Device Encryption", 
-    "Incomplete Incident Response Procedures"
+  const keyRisks = report.keyRisks || [
+    "No immediate risks identified",
+    "Continue monitoring compliance status"
   ];
 
-  const keyStrengths = [
-    "Staff Training Completed (100%)",
-    "Multi-Factor Authentication Enabled",
-    "Regular Security Risk Assessments",
-    "Updated Business Associate Agreements"
+  const keyStrengths = report.keyStrengths || [
+    "No completed assessments yet",
+    "Start your first assessment to see strengths"
   ];
 
   const chartConfig = {

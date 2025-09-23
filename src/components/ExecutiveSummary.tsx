@@ -21,9 +21,23 @@ import { PieChart, Pie, Cell, ResponsiveContainer } from "recharts";
 
 interface ExecutiveSummaryProps {
   score: number;
+  categoryScores?: {
+    administrative: number;
+    physical: number;
+    technical: number;
+  };
+  keyRisks?: string[];
+  keyStrengths?: string[];
+  scoreTrend?: number;
 }
 
-export function ExecutiveSummary({ score }: ExecutiveSummaryProps) {
+export function ExecutiveSummary({ 
+  score, 
+  categoryScores = { administrative: 0, physical: 0, technical: 0 },
+  keyRisks = [],
+  keyStrengths = [],
+  scoreTrend = 0
+}: ExecutiveSummaryProps) {
   const getRiskLevel = (score: number) => {
     if (score >= 80) return { 
       level: "Low Risk", 
@@ -52,16 +66,14 @@ export function ExecutiveSummary({ score }: ExecutiveSummaryProps) {
     { name: "Gap", value: 100 - score, fill: "hsl(var(--muted))" }
   ];
 
-  const topStrengths = [
-    "Multi-Factor Authentication Implementation",
-    "Comprehensive Staff Training Program", 
-    "Regular Security Risk Assessments"
+  const topStrengths = keyStrengths.length > 0 ? keyStrengths : [
+    "No completed assessments yet",
+    "Start your first assessment to see strengths"
   ];
 
-  const topWeaknesses = [
-    "Facility Access Monitoring",
-    "Mobile Device Encryption",
-    "Vendor Security Assessments"
+  const topWeaknesses = keyRisks.length > 0 ? keyRisks : [
+    "No immediate risks identified",
+    "Continue monitoring compliance status"
   ];
 
   const chartConfig = {
@@ -153,15 +165,15 @@ export function ExecutiveSummary({ score }: ExecutiveSummaryProps) {
             <div className="space-y-6">
               <div className="grid grid-cols-3 gap-4">
                 <div className="text-center p-4 rounded-lg bg-green-50 dark:bg-green-950">
-                  <div className="text-2xl font-bold text-green-600">68%</div>
+                  <div className="text-2xl font-bold text-green-600">{categoryScores.administrative}%</div>
                   <div className="text-xs text-muted-foreground mt-1">Administrative</div>
                 </div>
                 <div className="text-center p-4 rounded-lg bg-orange-50 dark:bg-orange-950">
-                  <div className="text-2xl font-bold text-orange-600">59%</div>
+                  <div className="text-2xl font-bold text-orange-600">{categoryScores.physical}%</div>
                   <div className="text-xs text-muted-foreground mt-1">Physical</div>
                 </div>
                 <div className="text-center p-4 rounded-lg bg-blue-50 dark:bg-blue-950">
-                  <div className="text-2xl font-bold text-blue-600">88%</div>
+                  <div className="text-2xl font-bold text-blue-600">{categoryScores.technical}%</div>
                   <div className="text-xs text-muted-foreground mt-1">Technical</div>
                 </div>
               </div>
@@ -175,8 +187,16 @@ export function ExecutiveSummary({ score }: ExecutiveSummaryProps) {
                   <Progress value={score} className="h-3" />
                 </div>
                 <p className="text-sm text-muted-foreground">
-                  <strong>Trending upward.</strong> Your compliance posture has improved 12% 
-                  over the last quarter through focused technical safeguards improvements.
+                  {scoreTrend > 0 ? (
+                    <><strong>Trending upward.</strong> Your compliance posture has improved {scoreTrend}% 
+                    over recent assessments through focused improvements.</>
+                  ) : scoreTrend < 0 ? (
+                    <><strong>Trending downward.</strong> Your compliance posture has declined {Math.abs(scoreTrend)}% 
+                    in recent assessments. Review and address identified gaps.</>
+                  ) : (
+                    <><strong>Stable performance.</strong> Your compliance posture has remained consistent 
+                    across recent assessments. Continue monitoring for improvement opportunities.</>
+                  )}
                 </p>
               </div>
             </div>
