@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { useRiskAssessments } from "@/hooks/useRiskAssessments";
+import { useRiskAssessmentQuestions } from "@/hooks/useRiskAssessmentQuestions";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -27,9 +28,12 @@ import {
 
 export default function RiskAssessments() {
   const { assessments, loading, createAssessment, updateAssessment, getAssessment } = useRiskAssessments();
+  const { questions, loading: questionsLoading } = useRiskAssessmentQuestions('hipaa');
   const [activeTab, setActiveTab] = useState('new');
   const [currentAssessment, setCurrentAssessment] = useState<typeof assessments[0] | null>(null);
   const [showResults, setShowResults] = useState(false);
+  const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
+  const [assessmentAnswers, setAssessmentAnswers] = useState<Record<string, any>>({});
 
   const startNewAssessment = async () => {
     try {
@@ -39,6 +43,8 @@ export default function RiskAssessments() {
         status: 'in_progress'
       });
       setCurrentAssessment(newAssessment);
+      setCurrentQuestionIndex(0);
+      setAssessmentAnswers({});
       setActiveTab('assessment');
       setShowResults(false);
     } catch (error) {
@@ -46,11 +52,39 @@ export default function RiskAssessments() {
     }
   };
 
-  const completeAssessment = async (answers: any) => {
+  const handleQuestionAnswer = (questionId: string, answer: any) => {
+    const newAnswers = {
+      ...assessmentAnswers,
+      [questionId]: {
+        response: answer.response,
+        notes: answer.notes,
+        evidence: answer.evidence?.name || null,
+        timestamp: new Date().toISOString()
+      }
+    };
+    setAssessmentAnswers(newAnswers);
+  };
+
+  const goToNextQuestion = () => {
+    if (currentQuestionIndex < questions.length - 1) {
+      setCurrentQuestionIndex(currentQuestionIndex + 1);
+    } else {
+      // Complete the assessment
+      completeAssessment();
+    }
+  };
+
+  const goToPreviousQuestion = () => {
+    if (currentQuestionIndex > 0) {
+      setCurrentQuestionIndex(currentQuestionIndex - 1);
+    }
+  };
+
+  const completeAssessment = async () => {
     if (currentAssessment) {
       try {
         const completedAssessment = await updateAssessment(currentAssessment.id, {
-          answers,
+          answers: assessmentAnswers,
           status: 'completed'
         });
         setCurrentAssessment(completedAssessment);
@@ -198,31 +232,46 @@ export default function RiskAssessments() {
         </TabsContent>
 
         <TabsContent value="assessment" className="space-y-6">
-          {loading ? (
+          {loading || questionsLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-8 w-64" />
               <Skeleton className="h-32 w-full" />
             </div>
-          ) : currentAssessment && !showResults ? (
+          ) : currentAssessment && !showResults && questions.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
               <div className="lg:col-span-1">
-                <AssessmentStepper currentStep={1} />
+                <AssessmentStepper 
+                  currentStep={
+                    currentQuestionIndex < 12 ? 0 : 
+                    currentQuestionIndex < 20 ? 1 : 2
+                  } 
+                />
               </div>
               <div className="lg:col-span-2">
                 <QuestionCard 
-                  question="Does your organization have a designated HIPAA Security Officer?"
-                  reference="164.308(a)(2)"
-                  onAnswer={(answers) => completeAssessment(answers)}
+                  question={questions[currentQuestionIndex]?.question_text || ''}
+                  reference={questions[currentQuestionIndex]?.citation || ''}
+                  onAnswer={(answer) => handleQuestionAnswer(questions[currentQuestionIndex].id, answer)}
+                  onNext={goToNextQuestion}
+                  onPrevious={goToPreviousQuestion}
+                  canGoNext={true}
+                  canGoPrevious={currentQuestionIndex > 0}
+                  questionNumber={currentQuestionIndex + 1}
+                  totalQuestions={questions.length}
                 />
               </div>
               <div className="lg:col-span-1">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Current Score</CardTitle>
+                    <CardTitle>Progress</CardTitle>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold">0%</div>
-                    <p className="text-sm text-muted-foreground">Assessment in progress</p>
+                    <div className="text-2xl font-bold">
+                      {Math.round(((Object.keys(assessmentAnswers).length) / questions.length) * 100)}%
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      {Object.keys(assessmentAnswers).length} of {questions.length} answered
+                    </p>
                   </CardContent>
                 </Card>
               </div>

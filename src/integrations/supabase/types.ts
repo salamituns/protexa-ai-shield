@@ -226,6 +226,39 @@ export type Database = {
         }
         Relationships: []
       }
+      risk_assessment_questions: {
+        Row: {
+          assessment_type: string
+          category: string
+          citation: string | null
+          created_at: string | null
+          id: string
+          question_order: number
+          question_text: string
+          updated_at: string | null
+        }
+        Insert: {
+          assessment_type?: string
+          category: string
+          citation?: string | null
+          created_at?: string | null
+          id?: string
+          question_order: number
+          question_text: string
+          updated_at?: string | null
+        }
+        Update: {
+          assessment_type?: string
+          category?: string
+          citation?: string | null
+          created_at?: string | null
+          id?: string
+          question_order?: number
+          question_text?: string
+          updated_at?: string | null
+        }
+        Relationships: []
+      }
       risk_assessments: {
         Row: {
           answers: Json | null
