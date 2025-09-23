@@ -398,22 +398,55 @@ export default function RiskAssessments() {
                 </Card>
               ))}
             </div>
-          ) : (
+          ) : assessments.length > 0 ? (
             <div className="space-y-4">
-              {Array.from({ length: 3 }).map((_, index) => (
-                <Card key={index}>
+              {assessments.map((assessment, index) => (
+                <Card key={assessment.id}>
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div className="space-y-1">
-                        <div className="font-medium">HIPAA Assessment #{index + 1}</div>
-                        <div className="text-sm text-muted-foreground">Completed assessment</div>
+                        <div className="font-medium">{assessment.title}</div>
+                        <div className="text-sm text-muted-foreground">
+                          {assessment.status === 'completed' 
+                            ? `Completed on ${new Date(assessment.completed_at || assessment.updated_at).toLocaleDateString()}`
+                            : `Created on ${new Date(assessment.created_at).toLocaleDateString()}`
+                          }
+                        </div>
+                        {assessment.risk_score && (
+                          <div className="text-sm text-muted-foreground">
+                            Score: {assessment.risk_score}% | Risk Level: {assessment.risk_level || 'Unknown'}
+                          </div>
+                        )}
                       </div>
-                      <Badge variant="outline">Completed</Badge>
+                      <div className="flex items-center gap-2">
+                        {assessment.status === 'completed' && (
+                          <Badge className="bg-success/10 text-success">Completed</Badge>
+                        )}
+                        {assessment.status === 'in_progress' && (
+                          <Badge className="bg-accent/10 text-accent">In Progress</Badge>
+                        )}
+                        {assessment.status === 'draft' && (
+                          <Badge variant="secondary">Draft</Badge>
+                        )}
+                        {assessment.status === 'approved' && (
+                          <Badge className="bg-blue-100 text-blue-800">Approved</Badge>
+                        )}
+                      </div>
                     </div>
                   </CardContent>
                 </Card>
               ))}
             </div>
+          ) : (
+            <Card>
+              <CardContent className="flex items-center justify-center py-12">
+                <div className="text-center space-y-2">
+                  <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
+                  <h3 className="text-lg font-medium">No Past Assessments</h3>
+                  <p className="text-sm text-muted-foreground">Start your first assessment to see it here</p>
+                </div>
+              </CardContent>
+            </Card>
           )}
         </TabsContent>
       </Tabs>

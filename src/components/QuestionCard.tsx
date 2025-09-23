@@ -97,7 +97,15 @@ export function QuestionCard({
         {/* Answer Options */}
         <div>
           <Label className="text-sm font-medium mb-3 block">Response</Label>
-          <RadioGroup value={selectedAnswer} onValueChange={setSelectedAnswer}>
+          <RadioGroup value={selectedAnswer} onValueChange={(value) => {
+            setSelectedAnswer(value);
+            // Save response immediately when user makes selection
+            onAnswer({
+              response: value,
+              notes: notes || undefined,
+              evidence: evidence || undefined
+            });
+          }}>
             <div className="space-y-3">
               <div className="flex items-center space-x-2 p-3 rounded-lg border hover:bg-muted/50 transition-colors">
                 <RadioGroupItem value="yes" id="yes" />
@@ -135,7 +143,17 @@ export function QuestionCard({
             id="notes"
             placeholder="Provide context, explanations, or details about your implementation..."
             value={notes}
-            onChange={(e) => setNotes(e.target.value)}
+            onChange={(e) => {
+              setNotes(e.target.value);
+              // Save notes immediately when user types
+              if (selectedAnswer) {
+                onAnswer({
+                  response: selectedAnswer,
+                  notes: e.target.value || undefined,
+                  evidence: evidence || undefined
+                });
+              }
+            }}
             rows={3}
           />
         </div>
