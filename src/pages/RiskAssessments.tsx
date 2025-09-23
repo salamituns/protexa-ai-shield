@@ -1,6 +1,8 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
+import { useNavigate } from "react-router-dom";
 import { useRiskAssessments } from "@/hooks/useRiskAssessments";
 import { useRiskAssessmentQuestions } from "@/hooks/useRiskAssessmentQuestions";
+import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
@@ -27,6 +29,8 @@ import {
 } from "lucide-react";
 
 export default function RiskAssessments() {
+  const navigate = useNavigate();
+  const { toast } = useToast();
   const { assessments, loading, createAssessment, updateAssessment, getAssessment } = useRiskAssessments();
   const { questions, loading: questionsLoading } = useRiskAssessmentQuestions('hipaa');
   const [activeTab, setActiveTab] = useState('new');
@@ -34,6 +38,32 @@ export default function RiskAssessments() {
   const [showResults, setShowResults] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [assessmentAnswers, setAssessmentAnswers] = useState<Record<string, any>>({});
+
+  // Calculate real stats from assessments data
+  const stats = useMemo(() => {
+    if (!assessments?.length) {
+      return { averageScore: 0, lastAssessmentDays: null, completedCount: 0 };
+    }
+
+    const completedAssessments = assessments.filter(a => a.status === 'completed');
+    const averageScore = completedAssessments.length > 0 
+      ? Math.round(completedAssessments.reduce((sum, a) => sum + (a.risk_score || 0), 0) / completedAssessments.length)
+      : 0;
+
+    // Find most recent completed assessment
+    const lastCompleted = completedAssessments
+      .sort((a, b) => new Date(b.completed_at || '').getTime() - new Date(a.completed_at || '').getTime())[0];
+
+    const lastAssessmentDays = lastCompleted?.completed_at 
+      ? Math.floor((Date.now() - new Date(lastCompleted.completed_at).getTime()) / (1000 * 60 * 60 * 24))
+      : null;
+
+    return {
+      averageScore,
+      lastAssessmentDays,
+      completedCount: completedAssessments.length
+    };
+  }, [assessments]);
 
   const startNewAssessment = async () => {
     try {
@@ -80,17 +110,64 @@ export default function RiskAssessments() {
     }
   };
 
+  const handleSaveAndExit = async () => {
+    if (currentAssessment && Object.keys(assessmentAnswers).length > 0) {
+      try {
+        await updateAssessment(currentAssessment.id, {
+          answers: assessmentAnswers,
+          status: 'in_progress'
+        });
+        toast({
+          title: "Progress Saved",
+          description: "Your assessment progress has been saved. You can resume later.",
+        });
+        navigate('/');
+      } catch (error) {
+        console.error('Error saving assessment:', error);
+        toast({
+          title: "Error",
+          description: "Failed to save assessment progress.",
+          variant: "destructive",
+        });
+      }
+    } else {
+      navigate('/');
+    }
+  };
+
   const completeAssessment = async () => {
     if (currentAssessment) {
       try {
+        // Calculate risk score based on responses
+        const totalQuestions = Object.keys(assessmentAnswers).length;
+        const scoreSum = Object.values(assessmentAnswers).reduce((sum: number, answer: any) => {
+          if (answer.response === 'yes') return sum + 100;
+          if (answer.response === 'partial') return sum + 50;
+          return sum + 0;
+        }, 0);
+        const riskScore = totalQuestions > 0 ? Math.round(scoreSum / totalQuestions) : 0;
+        
+        // Determine risk level
+        let riskLevel: 'low' | 'medium' | 'high' | 'critical' = 'high';
+        if (riskScore >= 80) riskLevel = 'low';
+        else if (riskScore >= 60) riskLevel = 'medium';
+
         const completedAssessment = await updateAssessment(currentAssessment.id, {
           answers: assessmentAnswers,
-          status: 'completed'
+          status: 'completed',
+          risk_score: riskScore,
+          risk_level: riskLevel,
+          completed_at: new Date().toISOString()
         });
         setCurrentAssessment(completedAssessment);
         setShowResults(true);
       } catch (error) {
         console.error('Error completing assessment:', error);
+        toast({
+          title: "Error",
+          description: "Failed to complete assessment.",
+          variant: "destructive",
+        });
       }
     }
   };
@@ -124,7 +201,7 @@ export default function RiskAssessments() {
                 <Shield className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">85%</div>
+                <div className="text-2xl font-bold">{stats.averageScore}%</div>
                 <p className="text-xs text-muted-foreground">Compliance rating</p>
               </CardContent>
             </Card>
@@ -135,8 +212,12 @@ export default function RiskAssessments() {
                 <Clock className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">30d</div>
-                <p className="text-xs text-muted-foreground">Days ago</p>
+                <div className="text-2xl font-bold">
+                  {stats.lastAssessmentDays !== null ? `${stats.lastAssessmentDays}d` : 'N/A'}
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  {stats.lastAssessmentDays !== null ? 'Days ago' : 'No completed assessments'}
+                </p>
               </CardContent>
             </Card>
           </div>
@@ -254,10 +335,12 @@ export default function RiskAssessments() {
                   onAnswer={(answer) => handleQuestionAnswer(questions[currentQuestionIndex].id, answer)}
                   onNext={goToNextQuestion}
                   onPrevious={goToPreviousQuestion}
+                  onSaveAndExit={handleSaveAndExit}
                   canGoNext={true}
                   canGoPrevious={currentQuestionIndex > 0}
                   questionNumber={currentQuestionIndex + 1}
                   totalQuestions={questions.length}
+                  currentResponse={assessmentAnswers[questions[currentQuestionIndex]?.id]}
                 />
               </div>
               <div className="lg:col-span-1">

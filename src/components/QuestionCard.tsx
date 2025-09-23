@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -14,10 +14,16 @@ interface QuestionCardProps {
   onAnswer: (answer: { response: string; notes?: string; evidence?: File }) => void;
   onNext?: () => void;
   onPrevious?: () => void;
+  onSaveAndExit?: () => void;
   canGoNext?: boolean;
   canGoPrevious?: boolean;
   questionNumber?: number;
   totalQuestions?: number;
+  currentResponse?: {
+    response?: string;
+    notes?: string;
+    evidence?: string;
+  };
 }
 
 export function QuestionCard({ 
@@ -26,14 +32,23 @@ export function QuestionCard({
   onAnswer,
   onNext,
   onPrevious,
+  onSaveAndExit,
   canGoNext = true,
   canGoPrevious = true,
   questionNumber = 1,
-  totalQuestions = 35
+  totalQuestions = 35,
+  currentResponse
 }: QuestionCardProps) {
-  const [selectedAnswer, setSelectedAnswer] = useState<string>('');
-  const [notes, setNotes] = useState('');
+  const [selectedAnswer, setSelectedAnswer] = useState<string>(currentResponse?.response || '');
+  const [notes, setNotes] = useState(currentResponse?.notes || '');
   const [evidence, setEvidence] = useState<File | null>(null);
+
+  // Update local state when currentResponse changes (i.e., when navigating between questions)
+  React.useEffect(() => {
+    setSelectedAnswer(currentResponse?.response || '');
+    setNotes(currentResponse?.notes || '');
+    setEvidence(null); // Reset file input when changing questions
+  }, [currentResponse]);
 
   const handleSubmit = () => {
     if (selectedAnswer) {
@@ -172,7 +187,10 @@ export function QuestionCard({
           <div className="flex items-center gap-2">
             <Button
               variant="outline"
-              onClick={handleSubmit}
+              onClick={() => {
+                handleSubmit();
+                onSaveAndExit?.();
+              }}
               className="gap-2"
             >
               <Save className="h-4 w-4" />
