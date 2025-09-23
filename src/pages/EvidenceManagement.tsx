@@ -1,5 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useEvidence } from "@/hooks/useEvidence";
+import { useAuth } from "@/hooks/useAuth";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
@@ -26,6 +27,7 @@ import {
 import { format } from "date-fns";
 
 export default function EvidenceManagement() {
+  const { user, isAdmin } = useAuth();
   const { evidence, loading, fetchEvidence, createEvidence, updateEvidence, deleteEvidence } = useEvidence();
   const [viewMode, setViewMode] = useState<'table' | 'grid'>('table');
   const [searchTerm, setSearchTerm] = useState('');
@@ -35,7 +37,16 @@ export default function EvidenceManagement() {
 
   const categories = ["Policy Document", "Training Records", "Security Logs", "BAAs", "Reports", "Other"];
 
-  const filteredEvidence = evidence?.filter(item => {
+  // Filter evidence based on user role
+  const userEvidence = useMemo(() => {
+    if (isAdmin()) {
+      return evidence; // Admins see all evidence
+    } else {
+      return evidence?.filter(item => item.uploaded_by === user?.id) || []; // Regular users see only their own
+    }
+  }, [evidence, user?.id, isAdmin]);
+
+  const filteredEvidence = userEvidence?.filter(item => {
     const matchesSearch = (item.title && item.title.toLowerCase().includes(searchTerm.toLowerCase())) ||
                          (item.category && item.category.toLowerCase().includes(searchTerm.toLowerCase())) ||
                          (item.tags && item.tags.some(tag => tag.toLowerCase().includes(searchTerm.toLowerCase())));
@@ -47,6 +58,8 @@ export default function EvidenceManagement() {
 
   const handleUploadSuccess = (newEvidence: typeof evidence[0]) => {
     setIsUploadOpen(false);
+    // The evidence list will be automatically updated by the useEvidence hook
+    // since createEvidence adds the new evidence to the state
   };
 
   return (
@@ -61,7 +74,9 @@ export default function EvidenceManagement() {
               <SidebarTrigger className="hover:bg-accent rounded-lg p-2" />
               <div>
                 <h1 className="text-2xl font-light tracking-tight">Evidence Management</h1>
-                <p className="text-sm text-muted-foreground font-light">Centralized repository for HIPAA compliance documentation</p>
+                <p className="text-sm text-muted-foreground font-light">
+                  {isAdmin() ? 'Centralized repository for all HIPAA compliance documentation' : 'Your personal evidence repository for HIPAA compliance documentation'}
+                </p>
               </div>
             </div>
             

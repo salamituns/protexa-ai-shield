@@ -7,6 +7,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/use-toast";
+import { useEvidence } from "@/hooks/useEvidence";
+import { supabase } from "@/integrations/supabase/client";
 import { Upload, X, FileText, Sparkles } from "lucide-react";
 
 interface EvidenceUploadProps {
@@ -29,6 +31,7 @@ interface EvidenceUploadProps {
 
 export const EvidenceUpload = ({ onSuccess }: EvidenceUploadProps) => {
   const { toast } = useToast();
+  const { createEvidence } = useEvidence();
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -90,6 +93,41 @@ export const EvidenceUpload = ({ onSuccess }: EvidenceUploadProps) => {
   }, []);
 
   const handleFile = (selectedFile: File) => {
+    // Validate file size (10MB limit)
+    const maxSize = 10 * 1024 * 1024; // 10MB in bytes
+    if (selectedFile.size > maxSize) {
+      toast({
+        title: "File Too Large",
+        description: "File size must be less than 10MB",
+        variant: "destructive"
+      });
+      return;
+    }
+
+    // Validate file type
+    const allowedTypes = [
+      'application/pdf',
+      'application/msword',
+      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      'application/vnd.ms-excel',
+      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      'text/plain',
+      'text/csv',
+      'application/json',
+      'image/jpeg',
+      'image/png',
+      'image/gif'
+    ];
+
+    if (!allowedTypes.includes(selectedFile.type)) {
+      toast({
+        title: "Invalid File Type",
+        description: "Please upload PDF, DOC, DOCX, XLS, XLSX, TXT, CSV, or image files",
+        variant: "destructive"
+      });
+      return;
+    }
+
     setFile(selectedFile);
     // Auto-populate metadata based on filename
     const fileName = selectedFile.name.replace(/\.[^/.]+$/, "");
@@ -147,41 +185,67 @@ export const EvidenceUpload = ({ onSuccess }: EvidenceUploadProps) => {
     setUploading(true);
     setProgress(0);
 
-    // Simulate upload progress
-    const progressInterval = setInterval(() => {
-      setProgress(prev => {
-        if (prev >= 90) {
-          clearInterval(progressInterval);
-          return prev;
-        }
-        return prev + 10;
-      });
-    }, 200);
-
     try {
-      // Simulate upload delay
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      setProgress(100);
-      
-      onSuccess({
-        id: Date.now().toString(),
-        title: file.name,
-        description: `Uploaded ${file.name}`,
+      // Generate unique filename
+      const fileExt = file.name.split('.').pop();
+      const fileName = `${Date.now()}-${Math.random().toString(36).substring(2)}.${fileExt}`;
+      const filePath = `evidence/${fileName}`;
+
+      // Upload file to Supabase Storage
+      setProgress(20);
+      const { error: uploadError } = await supabase.storage
+        .from('evidence')
+        .upload(filePath, file, {
+          cacheControl: '3600',
+          upsert: false
+        });
+
+      if (uploadError) {
+        // Handle specific error cases
+        if (uploadError.message.includes('Bucket not found')) {
+          throw new Error('Evidence storage bucket not found. Please contact your administrator.');
+        } else if (uploadError.message.includes('File too large')) {
+          throw new Error('File is too large. Maximum size is 10MB.');
+        } else if (uploadError.message.includes('Invalid file type')) {
+          throw new Error('File type not allowed. Please upload PDF, DOC, DOCX, XLS, XLSX, TXT, CSV, or image files.');
+        } else {
+          throw new Error(`File upload failed: ${uploadError.message}`);
+        }
+      }
+
+      setProgress(60);
+
+      // Get public URL for the uploaded file
+      const { data: { publicUrl } } = supabase.storage
+        .from('evidence')
+        .getPublicUrl(filePath);
+
+      setProgress(80);
+
+      // Create evidence record in database
+      const evidenceData = {
+        title: metadata.title || file.name,
+        description: metadata.notes || `Uploaded ${file.name}`,
+        file_url: publicUrl,
         file_name: file.name,
         file_size: file.size,
         file_type: file.type,
         category: metadata.category,
-        uploaded_by: "Current User", // In real app, get from auth
         tags: metadata.tags,
-        created_at: new Date().toISOString(),
-        updated_at: new Date().toISOString()
-      });
+        // uploaded_by will be set by the backend from the authenticated user
+      };
+
+      const newEvidence = await createEvidence(evidenceData);
+      
+      setProgress(100);
 
       toast({
         title: "Upload Successful",
         description: `${file.name} has been uploaded and processed`
       });
+
+      // Call onSuccess with the actual evidence data
+      onSuccess(newEvidence);
 
       // Reset form
       setFile(null);
@@ -194,9 +258,10 @@ export const EvidenceUpload = ({ onSuccess }: EvidenceUploadProps) => {
       });
       
     } catch (error) {
+      console.error('Upload error:', error);
       toast({
         title: "Upload Failed", 
-        description: "Please try again",
+        description: error instanceof Error ? error.message : "Please try again",
         variant: "destructive"
       });
     } finally {
