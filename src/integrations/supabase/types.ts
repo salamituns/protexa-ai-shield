@@ -268,6 +268,7 @@ export type Database = {
           notes: string | null
           question_id: string
           response: string
+          session_id: string | null
           updated_at: string
           user_id: string | null
         }
@@ -279,6 +280,7 @@ export type Database = {
           notes?: string | null
           question_id: string
           response: string
+          session_id?: string | null
           updated_at?: string
           user_id?: string | null
         }
@@ -290,10 +292,69 @@ export type Database = {
           notes?: string | null
           question_id?: string
           response?: string
+          session_id?: string | null
           updated_at?: string
           user_id?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "risk_assessment_responses_session_id_fkey"
+            columns: ["session_id"]
+            isOneToOne: false
+            referencedRelation: "risk_assessment_sessions"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      risk_assessment_sessions: {
+        Row: {
+          assessment_id: string
+          completed_at: string | null
+          created_at: string | null
+          current_question_index: number | null
+          id: string
+          risk_level: string | null
+          risk_score: number | null
+          started_at: string | null
+          status: string
+          updated_at: string | null
+          user_id: string
+        }
+        Insert: {
+          assessment_id: string
+          completed_at?: string | null
+          created_at?: string | null
+          current_question_index?: number | null
+          id?: string
+          risk_level?: string | null
+          risk_score?: number | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id: string
+        }
+        Update: {
+          assessment_id?: string
+          completed_at?: string | null
+          created_at?: string | null
+          current_question_index?: number | null
+          id?: string
+          risk_level?: string | null
+          risk_score?: number | null
+          started_at?: string | null
+          status?: string
+          updated_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "risk_assessment_sessions_assessment_id_fkey"
+            columns: ["assessment_id"]
+            isOneToOne: false
+            referencedRelation: "risk_assessments"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       risk_assessments: {
         Row: {

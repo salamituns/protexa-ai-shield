@@ -1,6 +1,7 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useRiskAssessments } from "@/hooks/useRiskAssessments";
+import { useRiskAssessmentSessions } from "@/hooks/useRiskAssessmentSessions";
 import { useRiskAssessmentQuestions } from "@/hooks/useRiskAssessmentQuestions";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -9,49 +10,53 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { AssessmentStepper } from "@/components/AssessmentStepper";
 import { QuestionCard } from "@/components/QuestionCard";
-import { ScoringPanel } from "@/components/ScoringPanel";
-import { AssessmentResults } from "@/components/AssessmentResults";
-import { PastAssessments } from "@/components/PastAssessments";
 import { 
   Play, 
   Clock, 
   Shield, 
-  CheckCircle, 
-  AlertTriangle, 
   Plus,
-  Bell,
   FileText,
   Lock,
-  Users
+  Users,
+  RotateCcw
 } from "lucide-react";
 
 export default function RiskAssessments() {
   const navigate = useNavigate();
   const { toast } = useToast();
-  const { assessments, loading, createAssessment, updateAssessment, getAssessment } = useRiskAssessments();
+  const { assessments, loading: assessmentsLoading, createAssessment } = useRiskAssessments();
+  const { 
+    sessions, 
+    loading: sessionsLoading,
+    createSession,
+    updateSession,
+    saveSessionResponses,
+    loadSessionResponses
+  } = useRiskAssessmentSessions();
   const { questions, loading: questionsLoading } = useRiskAssessmentQuestions('hipaa');
   const [activeTab, setActiveTab] = useState('new');
-  const [currentAssessment, setCurrentAssessment] = useState<typeof assessments[0] | null>(null);
+  const [currentSession, setCurrentSession] = useState<typeof sessions[0] | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [assessmentAnswers, setAssessmentAnswers] = useState<Record<string, any>>({});
 
-  // Calculate real stats from assessments data
+  const loading = assessmentsLoading || sessionsLoading;
+
+  // Calculate real stats from completed sessions
   const stats = useMemo(() => {
-    if (!assessments?.length) {
+    if (!sessions?.length) {
       return { averageScore: 0, lastAssessmentDays: null, completedCount: 0 };
     }
 
-    const completedAssessments = assessments.filter(a => a.status === 'completed');
-    const averageScore = completedAssessments.length > 0 
-      ? Math.round(completedAssessments.reduce((sum, a) => sum + (a.risk_score || 0), 0) / completedAssessments.length)
+    const completedSessions = sessions.filter(s => s.status === 'completed');
+    const averageScore = completedSessions.length > 0 
+      ? Math.round(completedSessions.reduce((sum, s) => sum + (s.risk_score || 0), 0) / completedSessions.length)
       : 0;
 
-    // Find most recent completed assessment
-    const lastCompleted = completedAssessments
+    // Find most recent completed session
+    const lastCompleted = completedSessions
       .sort((a, b) => new Date(b.completed_at || '').getTime() - new Date(a.completed_at || '').getTime())[0];
 
     const lastAssessmentDays = lastCompleted?.completed_at 
@@ -61,24 +66,46 @@ export default function RiskAssessments() {
     return {
       averageScore,
       lastAssessmentDays,
-      completedCount: completedAssessments.length
+      completedCount: completedSessions.length
     };
-  }, [assessments]);
+  }, [sessions]);
+
+  const inProgressSessions = sessions?.filter(s => s.status === 'in_progress') || [];
 
   const startNewAssessment = async () => {
     try {
+      // First create an assessment record
       const newAssessment = await createAssessment({
         title: `HIPAA Risk Assessment ${new Date().getFullYear()}`,
         assessment_type: 'hipaa',
-        status: 'in_progress'
+        status: 'draft'
       });
-      setCurrentAssessment(newAssessment);
+      
+      // Then create a session for this assessment
+      const newSession = await createSession(newAssessment.id);
+      setCurrentSession(newSession);
       setCurrentQuestionIndex(0);
       setAssessmentAnswers({});
       setActiveTab('assessment');
       setShowResults(false);
     } catch (error) {
-      console.error('Error creating assessment:', error);
+      console.error('Error creating assessment session:', error);
+    }
+  };
+
+  const resumeSession = async (session: typeof sessions[0]) => {
+    try {
+      setCurrentSession(session);
+      setCurrentQuestionIndex(session.current_question_index);
+      
+      // Load previous responses
+      const savedResponses = await loadSessionResponses(session.id);
+      setAssessmentAnswers(savedResponses);
+      
+      setActiveTab('assessment');
+      setShowResults(false);
+    } catch (error) {
+      console.error('Error resuming session:', error);
     }
   };
 
@@ -95,7 +122,14 @@ export default function RiskAssessments() {
     setAssessmentAnswers(newAnswers);
   };
 
-  const goToNextQuestion = () => {
+  const goToNextQuestion = async () => {
+    if (currentSession) {
+      // Update session with current progress
+      await updateSession(currentSession.id, {
+        current_question_index: currentQuestionIndex + 1
+      });
+    }
+    
     if (currentQuestionIndex < questions.length - 1) {
       setCurrentQuestionIndex(currentQuestionIndex + 1);
     } else {
@@ -104,26 +138,34 @@ export default function RiskAssessments() {
     }
   };
 
-  const goToPreviousQuestion = () => {
-    if (currentQuestionIndex > 0) {
+  const goToPreviousQuestion = async () => {
+    if (currentSession && currentQuestionIndex > 0) {
+      // Update session with current progress
+      await updateSession(currentSession.id, {
+        current_question_index: currentQuestionIndex - 1
+      });
       setCurrentQuestionIndex(currentQuestionIndex - 1);
     }
   };
 
   const handleSaveAndExit = async () => {
-    if (currentAssessment && Object.keys(assessmentAnswers).length > 0) {
+    if (currentSession && Object.keys(assessmentAnswers).length > 0) {
       try {
-        await updateAssessment(currentAssessment.id, {
-          answers: assessmentAnswers,
-          status: 'in_progress'
+        // Save responses to database
+        await saveSessionResponses(currentSession.id, assessmentAnswers);
+        
+        // Update session progress
+        await updateSession(currentSession.id, {
+          current_question_index: currentQuestionIndex
         });
+        
         toast({
           title: "Progress Saved",
           description: "Your assessment progress has been saved. You can resume later.",
         });
         navigate('/');
       } catch (error) {
-        console.error('Error saving assessment:', error);
+        console.error('Error saving session:', error);
         toast({
           title: "Error",
           description: "Failed to save assessment progress.",
@@ -136,7 +178,7 @@ export default function RiskAssessments() {
   };
 
   const completeAssessment = async () => {
-    if (currentAssessment) {
+    if (currentSession) {
       try {
         // Calculate risk score based on responses
         const totalQuestions = Object.keys(assessmentAnswers).length;
@@ -152,14 +194,17 @@ export default function RiskAssessments() {
         if (riskScore >= 80) riskLevel = 'low';
         else if (riskScore >= 60) riskLevel = 'medium';
 
-        const completedAssessment = await updateAssessment(currentAssessment.id, {
-          answers: assessmentAnswers,
+        // Save final responses
+        await saveSessionResponses(currentSession.id, assessmentAnswers);
+
+        // Complete the session
+        const completedSession = await updateSession(currentSession.id, {
           status: 'completed',
           risk_score: riskScore,
           risk_level: riskLevel,
           completed_at: new Date().toISOString()
         });
-        setCurrentAssessment(completedAssessment);
+        setCurrentSession(completedSession);
         setShowResults(true);
       } catch (error) {
         console.error('Error completing assessment:', error);
@@ -177,7 +222,7 @@ export default function RiskAssessments() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <TabsList className="grid w-full grid-cols-3">
           <TabsTrigger value="new">Overview</TabsTrigger>
-          <TabsTrigger value="assessment" disabled={!currentAssessment && !loading}>Assessment</TabsTrigger>
+          <TabsTrigger value="assessment" disabled={!currentSession && !loading}>Assessment</TabsTrigger>
           <TabsTrigger value="past">Past Assessments</TabsTrigger>
         </TabsList>
 
@@ -190,8 +235,8 @@ export default function RiskAssessments() {
                 <FileText className="h-4 w-4 text-muted-foreground" />
               </CardHeader>
               <CardContent>
-                <div className="text-2xl font-bold">{assessments?.length || 0}</div>
-                <p className="text-xs text-muted-foreground">Conducted assessments</p>
+                <div className="text-2xl font-bold">{sessions?.length || 0}</div>
+                <p className="text-xs text-muted-foreground">Total sessions</p>
               </CardContent>
             </Card>
 
@@ -221,6 +266,40 @@ export default function RiskAssessments() {
               </CardContent>
             </Card>
           </div>
+
+          {/* In-Progress Assessments */}
+          {inProgressSessions.length > 0 && (
+            <Card>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2">
+                  <RotateCcw className="h-5 w-5" />
+                  Resume Assessment
+                </CardTitle>
+                <CardDescription>
+                  Continue your incomplete assessments
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-3">
+                {inProgressSessions.map((session) => (
+                  <div key={session.id} className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="space-y-1">
+                      <div className="font-medium">{session.assessment_title}</div>
+                      <div className="text-sm text-muted-foreground">
+                        Started {new Date(session.started_at).toLocaleDateString()}
+                      </div>
+                      <div className="text-xs text-muted-foreground">
+                        Question {session.current_question_index + 1} of {questions.length}
+                      </div>
+                    </div>
+                    <Button size="sm" onClick={() => resumeSession(session)}>
+                      <RotateCcw className="h-3 w-3 mr-1" />
+                      Resume
+                    </Button>
+                  </div>
+                ))}
+              </CardContent>
+            </Card>
+          )}
 
           {/* Assessment Categories */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
@@ -318,7 +397,7 @@ export default function RiskAssessments() {
               <Skeleton className="h-8 w-64" />
               <Skeleton className="h-32 w-full" />
             </div>
-          ) : currentAssessment && !showResults && questions.length > 0 ? (
+          ) : currentSession && !showResults && questions.length > 0 ? (
             <div className="grid grid-cols-1 lg:grid-cols-4 gap-6">
               <div className="lg:col-span-1">
                 <AssessmentStepper 
@@ -359,7 +438,7 @@ export default function RiskAssessments() {
                 </Card>
               </div>
             </div>
-          ) : currentAssessment && showResults ? (
+          ) : currentSession && showResults ? (
             <div className="text-center space-y-4">
               <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
               <div>
@@ -398,39 +477,25 @@ export default function RiskAssessments() {
                 </Card>
               ))}
             </div>
-          ) : assessments.length > 0 ? (
+          ) : sessions.filter(s => s.status === 'completed').length > 0 ? (
             <div className="space-y-4">
-              {assessments.map((assessment, index) => (
-                <Card key={assessment.id}>
+              {sessions.filter(s => s.status === 'completed').map((session) => (
+                <Card key={session.id}>
                   <CardContent className="p-6">
                     <div className="flex items-center justify-between">
                       <div className="space-y-1">
-                        <div className="font-medium">{assessment.title}</div>
+                        <div className="font-medium">{session.assessment_title}</div>
                         <div className="text-sm text-muted-foreground">
-                          {assessment.status === 'completed' 
-                            ? `Completed on ${new Date(assessment.completed_at || assessment.updated_at).toLocaleDateString()}`
-                            : `Created on ${new Date(assessment.created_at).toLocaleDateString()}`
-                          }
+                          Completed on {new Date(session.completed_at || session.updated_at).toLocaleDateString()}
                         </div>
-                        {assessment.risk_score && (
+                        {session.risk_score && (
                           <div className="text-sm text-muted-foreground">
-                            Score: {assessment.risk_score}% | Risk Level: {assessment.risk_level || 'Unknown'}
+                            Score: {session.risk_score}% | Risk Level: {session.risk_level || 'Unknown'}
                           </div>
                         )}
                       </div>
                       <div className="flex items-center gap-2">
-                        {assessment.status === 'completed' && (
-                          <Badge className="bg-success/10 text-success">Completed</Badge>
-                        )}
-                        {assessment.status === 'in_progress' && (
-                          <Badge className="bg-accent/10 text-accent">In Progress</Badge>
-                        )}
-                        {assessment.status === 'draft' && (
-                          <Badge variant="secondary">Draft</Badge>
-                        )}
-                        {assessment.status === 'approved' && (
-                          <Badge className="bg-blue-100 text-blue-800">Approved</Badge>
-                        )}
+                        <Badge className="bg-success/10 text-success">Completed</Badge>
                       </div>
                     </div>
                   </CardContent>
