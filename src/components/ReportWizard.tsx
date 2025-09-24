@@ -46,27 +46,27 @@ export function ReportWizard({ onComplete }: ReportWizardProps) {
 
   const reportTypes = [
     {
-      id: "risk-assessment",
+      id: "risk_assessment",
       title: "Risk Assessment Report", 
       description: "Comprehensive HIPAA risk analysis with scoring and recommendations",
       icon: Shield
     },
     {
-      id: "executive",
+      id: "executive_summary",
       title: "Executive Summary Report",
       description: "High-level compliance overview for leadership and board members",
       icon: Users
     },
     {
-      id: "evidence-audit", 
-      title: "Evidence Audit Report",
+      id: "audit_report", 
+      title: "Audit Report",
       description: "Detailed documentation trail for audit readiness",
       icon: FileText
     },
     {
-      id: "custom",
-      title: "Custom Report", 
-      description: "Select specific categories and criteria manually",
+      id: "compliance_status",
+      title: "Compliance Status Report", 
+      description: "Current compliance status and gap analysis",
       icon: BarChart3
     }
   ];
