@@ -8,20 +8,9 @@ const corsHeaders = {
 
 async function handleCommentsEndpoint(req: Request, method: string, taskId: string, commentId: string | undefined, context: any, validator: SecurityValidator, corsHeaders: any) {
   console.log('handleCommentsEndpoint called with:', { method, taskId, commentId });
-  console.log('TaskId type:', typeof taskId);
-  console.log('TaskId length:', taskId?.length);
-  console.log('TaskId characters:', taskId?.split('').map(c => c.charCodeAt(0)));
   
   // Validate taskId format
-  const isValidUUID = validator.validateUUID(taskId);
-  console.log('UUID validation result:', isValidUUID);
-  
-  // Test with a known valid UUID
-  const testUUID = 'df409b3a-398e-4aaa-acb7-8eeead6fe5bf';
-  const testResult = validator.validateUUID(testUUID);
-  console.log('Test UUID validation:', testResult);
-  
-  if (!isValidUUID) {
+  if (!validator.validateUUID(taskId)) {
     console.log('Invalid task ID format:', taskId);
     return validator.createErrorResponse('Invalid task ID format', 400, corsHeaders);
   }
@@ -72,9 +61,8 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
       const validationErrors = validator.validateRequired(commentData, ['content']);
       validationErrors.push(...validator.validateStringLength(commentData, 'content', 1, 2000));
       
-      console.log('Validation errors:', validationErrors);
-      
       if (validationErrors.length > 0) {
+        console.log('Validation errors:', validationErrors);
         await validator.logAuditEvent(context, 'task_comment_create_failed', 'task', taskId, { errors: validationErrors }, false, 'Validation failed');
         return validator.createErrorResponse(`Validation failed: ${validationErrors.map(e => e.message).join(', ')}`, 400, corsHeaders);
       }
@@ -186,6 +174,14 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
       await validator.logAuditEvent(context, 'invalid_comment_method', 'task', taskId, { method: req.method }, false, 'Method not allowed');
       return validator.createErrorResponse('Method not allowed', 405, corsHeaders);
   }
+} catch (error) {
+  console.error('Error in handleCommentsEndpoint:', error);
+  console.error('Error stack:', error.stack);
+  if (context) {
+    await validator.logAuditEvent(context, 'comment_operation_failed', 'task', taskId, { error: error.message }, false, error.message);
+  }
+  return validator.createErrorResponse(`Comment operation failed: ${error.message}`, 500, corsHeaders);
+}
 }
 
 serve(async (req) => {
@@ -213,24 +209,11 @@ serve(async (req) => {
     const pathSegments = url.pathname.split('/').filter(Boolean);
     
     console.log('URL:', req.url);
-    console.log('Pathname:', url.pathname);
     console.log('Path segments:', pathSegments);
-    console.log('Path segments length:', pathSegments.length);
     console.log('Method:', method);
-    console.log('Last segment:', pathSegments[pathSegments.length - 1]);
-    console.log('Second to last segment:', pathSegments[pathSegments.length - 2]);
-    console.log('Third to last segment:', pathSegments[pathSegments.length - 3]);
     
     // Check if this is a comments endpoint
     // Expected structure: /functions/v1/tasks/{taskId}/comments or /functions/v1/tasks/{taskId}/comments/{commentId}
-    // Test with the exact URL from the error
-    const testPath = ['functions', 'v1', 'tasks', 'df409b3a-398e-4aaa-acb7-8eeead6fe5bf', 'comments'];
-    console.log('Test path segments:', testPath);
-    console.log('Test path length:', testPath.length);
-    console.log('Test last segment:', testPath[testPath.length - 1]);
-    console.log('Test second to last:', testPath[testPath.length - 2]);
-    console.log('Test third to last:', testPath[testPath.length - 3]);
-    
     const isCommentsEndpoint = pathSegments.length >= 5 && 
                               pathSegments[pathSegments.length - 1] === 'comments' && 
                               pathSegments[pathSegments.length - 2] !== 'tasks' &&
@@ -242,16 +225,7 @@ serve(async (req) => {
                                       pathSegments[pathSegments.length - 1] === 'comments';
     
     const finalIsCommentsEndpoint = isCommentsEndpoint || isCommentsEndpointFallback;
-    console.log('Fallback check:', isCommentsEndpointFallback);
-    console.log('Final comments endpoint:', finalIsCommentsEndpoint);
-    
-    console.log('Is comments endpoint:', isCommentsEndpoint);
-    console.log('Comments endpoint check details:', {
-      lengthCheck: pathSegments.length >= 5,
-      lastIsComments: pathSegments[pathSegments.length - 1] === 'comments',
-      secondLastNotTasks: pathSegments[pathSegments.length - 2] !== 'tasks',
-      thirdLastIsTasks: pathSegments[pathSegments.length - 3] === 'tasks'
-    });
+    console.log('Is comments endpoint:', finalIsCommentsEndpoint);
     
     let taskId, commentId, actualTaskId;
     
@@ -260,13 +234,13 @@ serve(async (req) => {
       actualTaskId = pathSegments[pathSegments.length - 2];
       commentId = undefined; // For now, we only handle /tasks/{taskId}/comments
       taskId = actualTaskId;
-      console.log('Comments endpoint - actualTaskId:', actualTaskId, 'isValidUUID:', validator.validateUUID(actualTaskId));
+      console.log('Comments endpoint - taskId:', actualTaskId);
     } else {
       // For regular task endpoints: /functions/v1/tasks or /functions/v1/tasks/{taskId}
       taskId = pathSegments[pathSegments.length - 1];
       actualTaskId = taskId;
       commentId = undefined;
-      console.log('Regular endpoint - taskId:', taskId, 'isValidUUID:', validator.validateUUID(taskId));
+      console.log('Regular endpoint - taskId:', taskId);
     }
 
     // Handle comments endpoints
@@ -428,9 +402,10 @@ serve(async (req) => {
     }
   } catch (error) {
     console.error('Error in tasks function:', error);
+    console.error('Error stack:', error.stack);
     if (context) {
       await validator.logAuditEvent(context, 'task_operation_failed', 'task', undefined, { error: error.message }, false, error.message);
     }
-    return validator.createErrorResponse(error.message, 500, corsHeaders);
+    return validator.createErrorResponse(`Internal server error: ${error.message}`, 500, corsHeaders);
   }
 });
