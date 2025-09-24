@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
+import { useToast } from "@/hooks/use-toast";
 import { 
   Download, 
   Share2, 
@@ -20,6 +21,9 @@ import {
   ChartLegendContent
 } from "@/components/ui/chart";
 import { PieChart, Pie, Cell, ResponsiveContainer, BarChart, Bar, XAxis, YAxis } from "recharts";
+import jsPDF from 'jspdf';
+import html2canvas from 'html2canvas';
+import * as XLSX from 'xlsx';
 
 interface ReportData {
   id: string;
@@ -43,6 +47,8 @@ interface ReportViewerProps {
 }
 
 export function ReportViewer({ report }: ReportViewerProps) {
+  const { toast } = useToast();
+
   const categoryData = [
     { name: "Administrative Safeguards", value: report.categories.administrative, fill: "hsl(var(--primary))" },
     { name: "Physical Safeguards", value: report.categories.physical, fill: "hsl(var(--secondary))" },
@@ -88,8 +94,131 @@ export function ReportViewer({ report }: ReportViewerProps) {
     },
   };
 
+  const handleDownloadPDF = async () => {
+    try {
+      const element = document.getElementById('report-content');
+      if (!element) {
+        toast({
+          title: "Error",
+          description: "Report content not found",
+          variant: "destructive",
+        });
+        return;
+      }
+
+      const canvas = await html2canvas(element, {
+        scale: 2,
+        useCORS: true,
+        allowTaint: true,
+      });
+      
+      const imgData = canvas.toDataURL('image/png');
+      const pdf = new jsPDF('p', 'mm', 'a4');
+      const imgWidth = 210;
+      const pageHeight = 295;
+      const imgHeight = (canvas.height * imgWidth) / canvas.width;
+      let heightLeft = imgHeight;
+
+      let position = 0;
+
+      pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+      heightLeft -= pageHeight;
+
+      while (heightLeft >= 0) {
+        position = heightLeft - imgHeight;
+        pdf.addPage();
+        pdf.addImage(imgData, 'PNG', 0, position, imgWidth, imgHeight);
+        heightLeft -= pageHeight;
+      }
+
+      pdf.save(`${report.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_report.pdf`);
+      
+      toast({
+        title: "Success",
+        description: "PDF downloaded successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate PDF",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleDownloadExcel = () => {
+    try {
+      // Prepare data for Excel export
+      const worksheetData = [
+        ['Report Information'],
+        ['Report Name', report.name],
+        ['Report Type', report.type],
+        ['Created On', report.createdOn],
+        ['Created By', report.createdBy],
+        ['Status', report.status],
+        ['Overall Score', `${report.score}%`],
+        [''],
+        ['Category Scores'],
+        ['Administrative Safeguards', `${report.categories.administrative}%`],
+        ['Physical Safeguards', `${report.categories.physical}%`],
+        ['Technical Safeguards', `${report.categories.technical}%`],
+        [''],
+        ['Key Risks'],
+        ...report.keyRisks?.map(risk => [risk]) || [],
+        [''],
+        ['Key Strengths'],
+        ...report.keyStrengths?.map(strength => [strength]) || [],
+      ];
+
+      const worksheet = XLSX.utils.aoa_to_sheet(worksheetData);
+      const workbook = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(workbook, worksheet, 'Compliance Report');
+
+      XLSX.writeFile(workbook, `${report.name.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_report.xlsx`);
+      
+      toast({
+        title: "Success",
+        description: "Excel file downloaded successfully",
+      });
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to generate Excel file",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleShareWithAuditor = () => {
+    try {
+      // Generate a shareable link (in a real app, this would create a secure shareable link)
+      const shareData = {
+        title: report.name,
+        text: `HIPAA Compliance Report - ${report.type}`,
+        url: window.location.href,
+      };
+
+      if (navigator.share) {
+        navigator.share(shareData);
+      } else {
+        // Fallback: copy to clipboard
+        navigator.clipboard.writeText(window.location.href);
+        toast({
+          title: "Link Copied",
+          description: "Report link copied to clipboard. Share this with your auditor.",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Error",
+        description: "Failed to share report",
+        variant: "destructive",
+      });
+    }
+  };
+
   return (
-    <div className="space-y-8">
+    <div id="report-content" className="space-y-8">
       {/* Report Header */}
       <div className="flex items-start justify-between">
         <div className="space-y-2">
@@ -104,15 +233,15 @@ export function ReportViewer({ report }: ReportViewerProps) {
         </div>
 
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={handleDownloadPDF}>
             <Download className="h-4 w-4" />
             Download PDF
           </Button>
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={handleDownloadExcel}>
             <Download className="h-4 w-4" />
             Download Excel
           </Button>
-          <Button variant="outline" size="sm" className="gap-2">
+          <Button variant="outline" size="sm" className="gap-2" onClick={handleShareWithAuditor}>
             <Share2 className="h-4 w-4" />
             Share with Auditor
           </Button>
