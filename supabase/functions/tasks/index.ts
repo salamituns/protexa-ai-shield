@@ -32,14 +32,7 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
       // Get comments for task
       const { data: comments, error: commentsError } = await validator.supabase
         .from('task_comments')
-        .select(`
-          *,
-          user:user_id (
-            id,
-            email,
-            raw_user_meta_data->full_name as full_name
-          )
-        `)
+        .select('*')
         .eq('task_id', taskId)
         .order('created_at', { ascending: true });
 
@@ -48,8 +41,48 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
         return validator.createErrorResponse(commentsError.message, 500, corsHeaders);
       }
 
-      await validator.logAuditEvent(context, 'task_comments_read', 'task', taskId, { count: comments.length });
-      return new Response(JSON.stringify(comments), {
+      // Fetch user information for each comment
+      const commentsWithUsers = await Promise.all(
+        comments.map(async (comment) => {
+          try {
+            const { data: userData, error: userError } = await validator.supabase.auth.admin.getUserById(comment.user_id);
+            
+            if (userError || !userData.user) {
+              console.log('Error fetching user for comment:', userError);
+              return {
+                ...comment,
+                user: {
+                  id: comment.user_id,
+                  email: 'Unknown User',
+                  full_name: 'Unknown User'
+                }
+              };
+            }
+
+            return {
+              ...comment,
+              user: {
+                id: userData.user.id,
+                email: userData.user.email,
+                full_name: userData.user.user_metadata?.full_name || userData.user.email?.split('@')[0] || 'Unknown User'
+              }
+            };
+          } catch (error) {
+            console.log('Error fetching user data:', error);
+            return {
+              ...comment,
+              user: {
+                id: comment.user_id,
+                email: 'Unknown User',
+                full_name: 'Unknown User'
+              }
+            };
+          }
+        })
+      );
+
+      await validator.logAuditEvent(context, 'task_comments_read', 'task', taskId, { count: commentsWithUsers.length });
+      return new Response(JSON.stringify(commentsWithUsers), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
 
@@ -80,14 +113,7 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
           user_id: context.user.id,
           content: sanitizedContent
         }])
-        .select(`
-          *,
-          user:user_id (
-            id,
-            email,
-            raw_user_meta_data->full_name as full_name
-          )
-        `)
+        .select('*')
         .single();
 
       if (createError) {
@@ -95,7 +121,17 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
         return validator.createErrorResponse(createError.message, 500, corsHeaders);
       }
 
-      return new Response(JSON.stringify(newComment), {
+      // Add user information to the new comment
+      const commentWithUser = {
+        ...newComment,
+        user: {
+          id: context.user.id,
+          email: context.user.email,
+          full_name: context.user.user_metadata?.full_name || context.user.email?.split('@')[0] || 'Unknown User'
+        }
+      };
+
+      return new Response(JSON.stringify(commentWithUser), {
         status: 201,
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
@@ -124,14 +160,7 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
         .update(updateData)
         .eq('id', commentId)
         .eq('user_id', context.user.id) // Ensure user can only update their own comments
-        .select(`
-          *,
-          user:user_id (
-            id,
-            email,
-            raw_user_meta_data->full_name as full_name
-          )
-        `)
+        .select('*')
         .single();
 
       if (updateError) {
@@ -143,7 +172,17 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
         return validator.createErrorResponse('Comment not found or access denied', 404, corsHeaders);
       }
 
-      return new Response(JSON.stringify(updatedComment), {
+      // Add user information to the updated comment
+      const updatedCommentWithUser = {
+        ...updatedComment,
+        user: {
+          id: context.user.id,
+          email: context.user.email,
+          full_name: context.user.user_metadata?.full_name || context.user.email?.split('@')[0] || 'Unknown User'
+        }
+      };
+
+      return new Response(JSON.stringify(updatedCommentWithUser), {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
 
