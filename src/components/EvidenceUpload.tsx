@@ -9,8 +9,9 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/use-toast";
 import { useEvidence } from "@/hooks/useEvidence";
 import { useAIService } from "@/hooks/useAIService";
+import { useOCR } from "@/hooks/useOCR";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, X, FileText, Sparkles, Loader2 } from "lucide-react";
+import { Upload, X, FileText, Sparkles, Loader2, Eye, EyeOff } from "lucide-react";
 
 interface EvidenceUploadProps {
   onSuccess: (evidence: {
@@ -35,6 +36,7 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
   const { toast } = useToast();
   const { createEvidence } = useEvidence();
   const { classifyDocument, loading: aiLoading } = useAIService();
+  const { processFile, isProcessing: ocrProcessing, progress: ocrProgress, lastResult: ocrResult, isFileSupported } = useOCR();
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -52,6 +54,8 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
     tags: string[];
     summary: string;
   } | null>(null);
+  const [extractedText, setExtractedText] = useState<string>("");
+  const [showExtractedText, setShowExtractedText] = useState(false);
 
   const categories = [
     "Policy Document",
@@ -100,7 +104,7 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
     }
   }, []);
 
-  const handleFile = (selectedFile: File) => {
+  const handleFile = async (selectedFile: File) => {
     // Validate file size (10MB limit)
     const maxSize = 10 * 1024 * 1024; // 10MB in bytes
     if (selectedFile.size > maxSize) {
@@ -112,25 +116,11 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
       return;
     }
 
-    // Validate file type
-    const allowedTypes = [
-      'application/pdf',
-      'application/msword',
-      'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
-      'application/vnd.ms-excel',
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      'text/plain',
-      'text/csv',
-      'application/json',
-      'image/jpeg',
-      'image/png',
-      'image/gif'
-    ];
-
-    if (!allowedTypes.includes(selectedFile.type)) {
+    // Validate file type using OCR service
+    if (!isFileSupported(selectedFile)) {
       toast({
         title: "Invalid File Type",
-        description: "Please upload PDF, DOC, DOCX, XLS, XLSX, TXT, CSV, or image files",
+        description: "Please upload PDF, DOC, DOCX, TXT, or image files (JPEG, PNG, GIF, BMP, TIFF)",
         variant: "destructive"
       });
       return;
@@ -144,15 +134,31 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
       title: fileName.replace(/_/g, " ")
     }));
 
-    // Reset AI suggestions
+    // Reset AI suggestions and extracted text
     setAISuggestions(null);
+    setExtractedText("");
+    setShowExtractedText(false);
+
+    // Process file with OCR if supported
+    if (isFileSupported(selectedFile)) {
+      try {
+        const result = await processFile(selectedFile);
+        if (result.success && result.text) {
+          setExtractedText(result.text);
+          // Auto-trigger AI analysis with extracted text
+          await handleAIAnalysisWithText(result.text);
+        }
+      } catch (error) {
+        console.error('OCR processing error:', error);
+        // Continue with upload even if OCR fails
+      }
+    }
   };
 
-  const handleAIAnalysis = async () => {
+  const handleAIAnalysisWithText = async (text: string) => {
     if (!file) return;
 
     try {
-      const text = await file.text();
       const result = await classifyDocument(text, file.name);
       if (result) {
         setAISuggestions(result);
@@ -168,6 +174,22 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
           description: "Document has been analyzed and suggestions applied",
         });
       }
+    } catch (error) {
+      toast({
+        title: "Analysis Error",
+        description: "Could not analyze document content",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const handleAIAnalysis = async () => {
+    if (!file) return;
+
+    try {
+      // Use extracted text if available, otherwise try to read file as text
+      const text = extractedText || await file.text();
+      await handleAIAnalysisWithText(text);
     } catch (error) {
       toast({
         title: "Analysis Error",
@@ -335,12 +357,51 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
                 <X className="h-4 w-4" />
               </Button>
             </div>
+
+            {/* OCR Processing Indicator */}
+            {ocrProcessing && (
+              <div className="space-y-2">
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                  Extracting text from document...
+                </div>
+                <Progress value={ocrProgress} className="h-2" />
+              </div>
+            )}
+
+            {/* OCR Results */}
+            {ocrResult && ocrResult.success && extractedText && (
+              <div className="space-y-2">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-sm text-green-600">
+                    <FileText className="h-4 w-4" />
+                    Text extracted successfully
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowExtractedText(!showExtractedText)}
+                    className="gap-1"
+                  >
+                    {showExtractedText ? <EyeOff className="h-3 w-3" /> : <Eye className="h-3 w-3" />}
+                    {showExtractedText ? "Hide" : "View"} Text
+                  </Button>
+                </div>
+                {showExtractedText && (
+                  <div className="max-h-32 overflow-y-auto p-3 bg-muted/50 rounded-lg text-xs">
+                    <p className="whitespace-pre-wrap">{extractedText}</p>
+                  </div>
+                )}
+              </div>
+            )}
+
             <Button
               type="button"
               variant="outline"
               size="sm"
               onClick={handleAIAnalysis}
-              disabled={aiLoading}
+              disabled={aiLoading || ocrProcessing}
               className="w-full flex items-center gap-2"
             >
               {aiLoading ? (
@@ -368,7 +429,7 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
               type="file"
               className="hidden"
               onChange={(e) => e.target.files?.[0] && handleFile(e.target.files[0])}
-              accept=".pdf,.doc,.docx,.xlsx,.xls,.txt,.log,.csv"
+              accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif,.bmp,.tiff"
             />
           </div>
         )}

@@ -7,6 +7,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { SmartAnswerSuggestions } from '@/components/SmartAnswerSuggestions';
+import { LinkedEvidence } from '@/components/LinkedEvidence';
 import { HelpCircle, Upload, FileText, ChevronLeft, ChevronRight, Save } from 'lucide-react';
 
 interface QuestionCardProps {
@@ -122,6 +123,20 @@ export function QuestionCard({
             evidence={evidence}
             onSuggestionAccepted={handleSuggestionAccepted}
             disabled={!!selectedAnswer} // Disable if user has already answered
+          />
+        )}
+
+        {/* Linked Evidence */}
+        {questionId && (
+          <LinkedEvidence
+            questionId={questionId}
+            questionText={question}
+            onEvidenceSelect={(evidenceId) => {
+              // Handle evidence selection - could open evidence detail modal
+              console.log('Selected evidence:', evidenceId);
+            }}
+            showSimilar={true}
+            maxItems={3}
           />
         )}
 

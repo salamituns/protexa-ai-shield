@@ -21,6 +21,7 @@ import {
   History,
   Sparkles
 } from "lucide-react";
+import { LinkedQuestions } from "@/components/LinkedQuestions";
 
 interface Evidence {
   id: string;
@@ -292,6 +293,20 @@ export const EvidenceDetail = ({ evidence, onClose, onUpdate }: EvidenceDetailPr
                   </Button>
                 </CardContent>
               </Card>
+            </div>
+
+            {/* Linked Questions */}
+            <div className="mt-6">
+              <LinkedQuestions
+                evidenceId={evidence.id}
+                evidenceTitle={evidence.fileName}
+                onQuestionSelect={(questionId) => {
+                  // Handle question selection - could navigate to risk assessment
+                  console.log('Selected question:', questionId);
+                }}
+                showSimilar={true}
+                maxItems={5}
+              />
             </div>
           </TabsContent>
 
