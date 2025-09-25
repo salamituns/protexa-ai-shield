@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Layout } from "@/components/Layout";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -16,6 +16,7 @@ import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useTasks } from "@/hooks/useTasks";
+import { useUsers, UserProfile } from "@/hooks/useUsers";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
   CalendarIcon, 
@@ -36,7 +37,13 @@ import {
   BarChart3,
   FolderOpen,
   Settings,
-  Paperclip
+  Paperclip,
+  Edit3,
+  Save,
+  Flag,
+  Upload,
+  Trash2,
+  MessageSquare
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -80,6 +87,7 @@ export default function Tasks() {
     updateTaskComment, 
     deleteTaskComment 
   } = useTasks();
+  const { users } = useUsers();
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPriority, setFilterPriority] = useState<string>('all');
@@ -96,6 +104,18 @@ export default function Tasks() {
   const [newComment, setNewComment] = useState('');
   const [editingComment, setEditingComment] = useState<string | null>(null);
   const [editCommentContent, setEditCommentContent] = useState('');
+  
+  // Task editing states
+  const [isEditingTask, setIsEditingTask] = useState(false);
+  const [editingTask, setEditingTask] = useState<Partial<Task>>({});
+  const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  
+  // Attachments state
+  const [attachments, setAttachments] = useState<any[]>([]);
+  const [uploadingFile, setUploadingFile] = useState(false);
+  
+  // Activity tracking state
+  const [activities, setActivities] = useState<any[]>([]);
 
   // Calculate statistics
   const totalTasks = tasks?.length || 0;
@@ -152,6 +172,7 @@ export default function Tasks() {
     
     try {
       await addTaskComment(selectedTask.id, newComment.trim());
+      addActivity('commented', 'Added a comment');
       setNewComment('');
     } catch (error) {
       console.error('Error adding comment:', error);
@@ -185,6 +206,162 @@ export default function Tasks() {
     }
   };
 
+  // Task editing functions
+  const handleEditTask = () => {
+    if (!selectedTask) return;
+    setEditingTask({ ...selectedTask });
+    setIsEditingTask(true);
+    // Initialize selectedDate for calendar picker
+    if (selectedTask.due_date) {
+      setSelectedDate(new Date(selectedTask.due_date));
+    }
+  };
+
+  const handleSaveTask = async () => {
+    if (!selectedTask || !editingTask) return;
+    try {
+      // Track changes before updating
+      const changes = [];
+      if (editingTask.description !== selectedTask.description) {
+        changes.push({ field: 'description', old: selectedTask.description, new: editingTask.description });
+      }
+      if (editingTask.assigned_to !== selectedTask.assigned_to) {
+        changes.push({ field: 'assigned_to', old: selectedTask.assigned_to, new: editingTask.assigned_to });
+      }
+      if (editingTask.priority !== selectedTask.priority) {
+        changes.push({ field: 'priority', old: selectedTask.priority, new: editingTask.priority });
+      }
+      if (editingTask.status !== selectedTask.status) {
+        changes.push({ field: 'status', old: selectedTask.status, new: editingTask.status });
+      }
+      if (editingTask.due_date !== selectedTask.due_date) {
+        changes.push({ field: 'due_date', old: selectedTask.due_date, new: editingTask.due_date });
+      }
+
+      await updateTask(selectedTask.id, editingTask);
+      setSelectedTask({ ...selectedTask, ...editingTask });
+      setIsEditingTask(false);
+      setEditingTask({});
+
+      // Add activity for each change
+      changes.forEach(change => {
+        addActivity('updated', `Updated ${change.field}`, change.field, change.old, change.new);
+      });
+    } catch (error) {
+      console.error('Error updating task:', error);
+    }
+  };
+
+  const handleCancelEdit = () => {
+    setIsEditingTask(false);
+    setEditingTask({});
+  };
+
+  const handleMarkComplete = async () => {
+    if (!selectedTask) return;
+    try {
+      await updateTask(selectedTask.id, { 
+        status: 'completed',
+        completed_at: new Date().toISOString()
+      });
+      setSelectedTask({ ...selectedTask, status: 'completed', completed_at: new Date().toISOString() });
+      addActivity('completed', 'Marked task as completed');
+    } catch (error) {
+      console.error('Error marking task complete:', error);
+    }
+  };
+
+  const handleDeleteTask = async () => {
+    if (!selectedTask) return;
+    try {
+      await deleteTask(selectedTask.id);
+      setSelectedTask(null);
+    } catch (error) {
+      console.error('Error deleting task:', error);
+    }
+  };
+
+  // File upload functions
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !selectedTask) return;
+
+    setUploadingFile(true);
+    try {
+      // For now, we'll simulate file upload
+      // In a real implementation, you'd upload to Supabase Storage
+      const mockAttachment = {
+        id: Date.now().toString(),
+        name: file.name,
+        size: file.size,
+        type: file.type,
+        uploadedAt: new Date().toISOString(),
+        url: URL.createObjectURL(file) // Temporary URL for demo
+      };
+      
+      setAttachments(prev => [...prev, mockAttachment]);
+      addActivity('attachment_added', `Added attachment: ${file.name}`);
+      
+      // Reset file input
+      event.target.value = '';
+    } catch (error) {
+      console.error('Error uploading file:', error);
+    } finally {
+      setUploadingFile(false);
+    }
+  };
+
+  const handleDeleteAttachment = (attachmentId: string) => {
+    setAttachments(prev => prev.filter(att => att.id !== attachmentId));
+  };
+
+  const formatFileSize = (bytes: number) => {
+    if (bytes === 0) return '0 Bytes';
+    const k = 1024;
+    const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+  };
+
+  // Activity tracking functions
+  const addActivity = (action: string, details: string, field?: string, oldValue?: string, newValue?: string) => {
+    const activity = {
+      id: Date.now().toString(),
+      action,
+      details,
+      field,
+      oldValue,
+      newValue,
+      timestamp: new Date().toISOString(),
+      user: 'Current User' // In real app, get from auth context
+    };
+    setActivities(prev => [activity, ...prev]);
+  };
+
+  const getActivityIcon = (action: string) => {
+    switch (action) {
+      case 'created': return <Plus className="h-3 w-3" />;
+      case 'updated': return <Edit3 className="h-3 w-3" />;
+      case 'completed': return <CheckSquare className="h-3 w-3" />;
+      case 'assigned': return <User className="h-3 w-3" />;
+      case 'commented': return <MessageSquare className="h-3 w-3" />;
+      case 'attachment_added': return <Upload className="h-3 w-3" />;
+      default: return <Settings className="h-3 w-3" />;
+    }
+  };
+
+  const getActivityColor = (action: string) => {
+    switch (action) {
+      case 'created': return 'text-green-600';
+      case 'updated': return 'text-blue-600';
+      case 'completed': return 'text-green-600';
+      case 'assigned': return 'text-purple-600';
+      case 'commented': return 'text-orange-600';
+      case 'attachment_added': return 'text-indigo-600';
+      default: return 'text-gray-600';
+    }
+  };
+
   const handleTaskSelect = async (task: typeof tasks[0]) => {
     setSelectedTask(task);
     // Fetch comments when task is selected
@@ -195,6 +372,27 @@ export default function Tasks() {
         console.error('Error fetching comments:', error);
       }
     }
+    
+    // Initialize with sample activities for demo
+    setActivities([
+      {
+        id: '1',
+        action: 'created',
+        details: 'Task created',
+        timestamp: task.created_at,
+        user: 'System'
+      },
+      {
+        id: '2',
+        action: 'assigned',
+        details: 'Task assigned',
+        field: 'assigned_to',
+        oldValue: 'Unassigned',
+        newValue: task.assigned_to || 'Unassigned',
+        timestamp: task.created_at,
+        user: 'System'
+      }
+    ]);
   };
 
   const getTaskRowClass = (task: typeof tasks[0]) => {
@@ -537,45 +735,164 @@ export default function Tasks() {
               </SheetHeader>
               
               <div className="mt-6 space-y-6">
+                {/* Description */}
                 <div>
                   <Label className="text-sm font-medium">Description</Label>
-                  <p className="mt-1 text-sm text-muted-foreground">{selectedTask.description}</p>
+                  {isEditingTask ? (
+                    <Textarea
+                      value={editingTask.description || ''}
+                      onChange={(e) => setEditingTask({ ...editingTask, description: e.target.value })}
+                      className="mt-1 min-h-[100px]"
+                      placeholder="Enter task description..."
+                    />
+                  ) : (
+                    <p className="mt-1 text-sm text-muted-foreground">{selectedTask.description || 'No description provided'}</p>
+                  )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
+                  {/* Assigned To */}
                   <div>
                     <Label className="text-sm font-medium">Assigned To</Label>
-                    <div className="mt-1">
-                      <div className="font-medium">{selectedTask.assigned_to || 'Unassigned'}</div>
-                      <div className="text-sm text-muted-foreground">Staff</div>
-                    </div>
+                    {isEditingTask ? (
+                      <Select
+                        value={editingTask.assigned_to || ''}
+                        onValueChange={(value) => setEditingTask({ ...editingTask, assigned_to: value })}
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue placeholder="Select assignee" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="">Unassigned</SelectItem>
+                          {users.map((user) => (
+                            <SelectItem key={user.id} value={user.id}>
+                              <div className="flex items-center gap-2">
+                                <Avatar className="h-4 w-4">
+                                  <AvatarFallback className="text-xs">
+                                    {user.full_name?.charAt(0) || user.email?.charAt(0) || 'U'}
+                                  </AvatarFallback>
+                                </Avatar>
+                                {user.full_name || user.email}
+                              </div>
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <div className="mt-1">
+                        <div className="flex items-center gap-2">
+                          <Avatar className="h-6 w-6">
+                            <AvatarFallback className="text-xs">
+                              {selectedTask.assigned_to ? 
+                                users.find(u => u.id === selectedTask.assigned_to)?.full_name?.charAt(0) || 
+                                users.find(u => u.id === selectedTask.assigned_to)?.email?.charAt(0) || 'U' : 'U'
+                              }
+                            </AvatarFallback>
+                          </Avatar>
+                          <div>
+                            <div className="font-medium">
+                              {selectedTask.assigned_to ? 
+                                users.find(u => u.id === selectedTask.assigned_to)?.full_name || 
+                                users.find(u => u.id === selectedTask.assigned_to)?.email || 'Unknown User' : 'Unassigned'
+                              }
+                            </div>
+                            <div className="text-sm text-muted-foreground">Staff</div>
+                          </div>
+                        </div>
+                      </div>
+                    )}
                   </div>
                   
+                  {/* Priority */}
                   <div>
                     <Label className="text-sm font-medium">Priority</Label>
-                    <div className="mt-1">
-                      <Badge className={priorityConfig[selectedTask.priority].color}>
-                        {priorityConfig[selectedTask.priority].label}
-                      </Badge>
-                    </div>
+                    {isEditingTask ? (
+                      <Select
+                        value={editingTask.priority || 'medium'}
+                        onValueChange={(value) => setEditingTask({ ...editingTask, priority: value as TaskPriority })}
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="low">Low</SelectItem>
+                          <SelectItem value="medium">Medium</SelectItem>
+                          <SelectItem value="high">High</SelectItem>
+                          <SelectItem value="critical">Critical</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <div className="mt-1">
+                        <Badge className={priorityConfig[selectedTask.priority].color}>
+                          {priorityConfig[selectedTask.priority].label}
+                        </Badge>
+                      </div>
+                    )}
                   </div>
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
+                  {/* Due Date */}
                   <div>
                     <Label className="text-sm font-medium">Due Date</Label>
-                    <div className="mt-1 font-medium">
-                      {selectedTask.due_date ? format(new Date(selectedTask.due_date), "MMMM dd, yyyy") : 'No due date set'}
-                    </div>
+                    {isEditingTask ? (
+                      <Popover>
+                        <PopoverTrigger asChild>
+                          <Button
+                            variant="outline"
+                            className={cn(
+                              "w-full mt-1 justify-start text-left font-normal",
+                              !editingTask.due_date && "text-muted-foreground"
+                            )}
+                          >
+                            <CalendarIcon className="mr-2 h-4 w-4" />
+                            {editingTask.due_date ? format(new Date(editingTask.due_date), "PPP") : "Pick a date"}
+                          </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-auto p-0">
+                          <Calendar
+                            mode="single"
+                            selected={selectedDate}
+                            onSelect={(date) => {
+                              setSelectedDate(date);
+                              setEditingTask({ ...editingTask, due_date: date?.toISOString().split('T')[0] });
+                            }}
+                            initialFocus
+                          />
+                        </PopoverContent>
+                      </Popover>
+                    ) : (
+                      <div className="mt-1 font-medium">
+                        {selectedTask.due_date ? format(new Date(selectedTask.due_date), "MMMM dd, yyyy") : 'No due date set'}
+                      </div>
+                    )}
                   </div>
                   
+                  {/* Status */}
                   <div>
                     <Label className="text-sm font-medium">Status</Label>
-                    <div className="mt-1">
-                      <Badge className={statusConfig[selectedTask.status].color}>
-                        {statusConfig[selectedTask.status].label}
-                      </Badge>
-                    </div>
+                    {isEditingTask ? (
+                      <Select
+                        value={editingTask.status || 'pending'}
+                        onValueChange={(value) => setEditingTask({ ...editingTask, status: value as any })}
+                      >
+                        <SelectTrigger className="mt-1">
+                          <SelectValue />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="pending">Pending</SelectItem>
+                          <SelectItem value="in_progress">In Progress</SelectItem>
+                          <SelectItem value="completed">Completed</SelectItem>
+                          <SelectItem value="overdue">Overdue</SelectItem>
+                        </SelectContent>
+                      </Select>
+                    ) : (
+                      <div className="mt-1">
+                        <Badge className={statusConfig[selectedTask.status].color}>
+                          {statusConfig[selectedTask.status].label}
+                        </Badge>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -589,12 +906,112 @@ export default function Tasks() {
 
                 <div>
                   <Label className="text-sm font-medium">Attachments</Label>
-                  <div className="mt-2 p-4 border-2 border-dashed border-muted rounded-lg text-center">
-                    <Paperclip className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
-                    <p className="text-sm text-muted-foreground">No attachments yet</p>
-                    <Button variant="outline" size="sm" className="mt-2">
-                      Add Attachment
-                    </Button>
+                  <div className="mt-2 space-y-2">
+                    {attachments.length > 0 ? (
+                      <div className="space-y-2">
+                        {attachments.map((attachment) => (
+                          <div key={attachment.id} className="flex items-center justify-between p-3 bg-muted rounded-lg">
+                            <div className="flex items-center gap-3">
+                              <FileText className="h-4 w-4 text-muted-foreground" />
+                              <div>
+                                <p className="text-sm font-medium">{attachment.name}</p>
+                                <p className="text-xs text-muted-foreground">
+                                  {formatFileSize(attachment.size)} • {format(new Date(attachment.uploadedAt), "MMM dd, yyyy")}
+                                </p>
+                              </div>
+                            </div>
+                            <div className="flex gap-1">
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => window.open(attachment.url, '_blank')}
+                                className="h-8 w-8 p-0"
+                                title="Download"
+                              >
+                                <Download className="h-3 w-3" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="sm"
+                                onClick={() => handleDeleteAttachment(attachment.id)}
+                                className="h-8 w-8 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                title="Delete"
+                              >
+                                <Trash2 className="h-3 w-3" />
+                              </Button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="p-4 border-2 border-dashed border-muted rounded-lg text-center">
+                        <Paperclip className="h-8 w-8 text-muted-foreground mx-auto mb-2" />
+                        <p className="text-sm text-muted-foreground">No attachments yet</p>
+                      </div>
+                    )}
+                    
+                    <div className="flex gap-2">
+                      <input
+                        type="file"
+                        id="file-upload"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                        accept=".pdf,.doc,.docx,.txt,.jpg,.jpeg,.png,.gif,.bmp,.tiff"
+                        disabled={uploadingFile}
+                      />
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => document.getElementById('file-upload')?.click()}
+                        disabled={uploadingFile}
+                        className="flex-1"
+                      >
+                        {uploadingFile ? (
+                          <>
+                            <div className="animate-spin rounded-full h-3 w-3 border-b-2 border-gray-900 mr-2"></div>
+                            Uploading...
+                          </>
+                        ) : (
+                          <>
+                            <Upload className="h-3 w-3 mr-2" />
+                            Add Attachment
+                          </>
+                        )}
+                      </Button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Activity History */}
+                <div>
+                  <Label className="text-sm font-medium">Activity History</Label>
+                  <div className="mt-2 space-y-2 max-h-40 overflow-y-auto">
+                    {activities.length > 0 ? (
+                      activities.map((activity) => (
+                        <div key={activity.id} className="flex items-start gap-3 p-2 bg-muted/50 rounded-lg">
+                          <div className={`mt-0.5 ${getActivityColor(activity.action)}`}>
+                            {getActivityIcon(activity.action)}
+                          </div>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm">
+                              <span className="font-medium">{activity.user}</span> {activity.details}
+                              {activity.field && activity.oldValue && activity.newValue && (
+                                <span className="text-muted-foreground">
+                                  {' '}({activity.field}: {activity.oldValue} → {activity.newValue})
+                                </span>
+                              )}
+                            </p>
+                            <p className="text-xs text-muted-foreground">
+                              {format(new Date(activity.timestamp), "MMM dd, yyyy 'at' h:mm a")}
+                            </p>
+                          </div>
+                        </div>
+                      ))
+                    ) : (
+                      <div className="text-center py-4 text-muted-foreground">
+                        <p className="text-sm">No activity yet</p>
+                      </div>
+                    )}
                   </div>
                 </div>
 
@@ -616,6 +1033,9 @@ export default function Tasks() {
                               </span>
                               <span className="text-xs text-muted-foreground">
                                 {format(new Date(comment.created_at), "MMM dd, yyyy 'at' h:mm a")}
+                                {comment.updated_at && comment.updated_at !== comment.created_at && (
+                                  <span className="ml-1 text-xs text-blue-600">(edited)</span>
+                                )}
                               </span>
                             </div>
                             <div className="flex gap-1">
@@ -623,17 +1043,19 @@ export default function Tasks() {
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleEditComment(comment.id, comment.content)}
-                                className="h-6 w-6 p-0"
+                                className="h-6 w-6 p-0 hover:bg-blue-50"
+                                title="Edit comment"
                               >
-                                <Settings className="h-3 w-3" />
+                                <Edit3 className="h-3 w-3" />
                               </Button>
                               <Button
                                 variant="ghost"
                                 size="sm"
                                 onClick={() => handleDeleteComment(comment.id)}
-                                className="h-6 w-6 p-0 text-red-600 hover:text-red-700"
+                                className="h-6 w-6 p-0 text-red-600 hover:text-red-700 hover:bg-red-50"
+                                title="Delete comment"
                               >
-                                ×
+                                <Trash2 className="h-3 w-3" />
                               </Button>
                             </div>
                           </div>
@@ -646,6 +1068,7 @@ export default function Tasks() {
                               />
                               <div className="flex gap-2">
                                 <Button size="sm" onClick={handleUpdateComment}>
+                                  <Save className="h-3 w-3 mr-1" />
                                   Save
                                 </Button>
                                 <Button 
@@ -656,6 +1079,7 @@ export default function Tasks() {
                                     setEditCommentContent('');
                                   }}
                                 >
+                                  <X className="h-3 w-3 mr-1" />
                                   Cancel
                                 </Button>
                               </div>
@@ -690,12 +1114,34 @@ export default function Tasks() {
                 </div>
 
                 <div className="flex gap-2 pt-4 border-t">
-                  <Button variant="outline" className="flex-1">
-                    Edit Task
-                  </Button>
-                  <Button variant="outline" className="flex-1">
-                    Mark Complete
-                  </Button>
+                  {isEditingTask ? (
+                    <>
+                      <Button onClick={handleSaveTask} className="flex-1">
+                        <Save className="h-4 w-4 mr-2" />
+                        Save Changes
+                      </Button>
+                      <Button variant="outline" onClick={handleCancelEdit} className="flex-1">
+                        <X className="h-4 w-4 mr-2" />
+                        Cancel
+                      </Button>
+                    </>
+                  ) : (
+                    <>
+                      <Button variant="outline" onClick={handleEditTask} className="flex-1">
+                        <Edit3 className="h-4 w-4 mr-2" />
+                        Edit Task
+                      </Button>
+                      {selectedTask.status !== 'completed' && (
+                        <Button variant="outline" onClick={handleMarkComplete} className="flex-1">
+                          <CheckSquare className="h-4 w-4 mr-2" />
+                          Mark Complete
+                        </Button>
+                      )}
+                      <Button variant="outline" onClick={handleDeleteTask} className="text-red-600 hover:text-red-700">
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </>
+                  )}
                 </div>
               </div>
             </>
