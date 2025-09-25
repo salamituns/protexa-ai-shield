@@ -195,11 +195,22 @@ export const useRecentActivity = (limit: number = 10) => {
       
       setActivities(transformedActivities);
     } catch (error) {
-      toast({
-        title: "Error",
-        description: error instanceof Error ? error.message : "Failed to fetch recent activity",
-        variant: "destructive",
-      });
+      // If user doesn't have permission to view audit logs, show empty activities
+      // instead of an error to prevent breaking the dashboard
+      if (error instanceof Error && (
+        error.message.includes('Insufficient permissions') || 
+        error.message.includes('relationship') ||
+        error.message.includes('schema cache')
+      )) {
+        console.warn('User does not have permission to view audit logs');
+        setActivities([]);
+      } else {
+        toast({
+          title: "Error",
+          description: error instanceof Error ? error.message : "Failed to fetch recent activity",
+          variant: "destructive",
+        });
+      }
     } finally {
       setLoading(false);
     }

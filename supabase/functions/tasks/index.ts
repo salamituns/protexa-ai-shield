@@ -43,7 +43,7 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
 
       // Fetch user information for each comment
       const commentsWithUsers = await Promise.all(
-        comments.map(async (comment) => {
+        comments.map(async (comment: any) => {
           try {
             const { data: userData, error: userError } = await validator.supabase.auth.admin.getUserById(comment.user_id);
             
@@ -213,14 +213,6 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
       await validator.logAuditEvent(context, 'invalid_comment_method', 'task', taskId, { method: req.method }, false, 'Method not allowed');
       return validator.createErrorResponse('Method not allowed', 405, corsHeaders);
   }
-} catch (error) {
-  console.error('Error in handleCommentsEndpoint:', error);
-  console.error('Error stack:', error.stack);
-  if (context) {
-    await validator.logAuditEvent(context, 'comment_operation_failed', 'task', taskId, { error: error.message }, false, error.message);
-  }
-  return validator.createErrorResponse(`Comment operation failed: ${error.message}`, 500, corsHeaders);
-}
 }
 
 serve(async (req) => {
@@ -238,7 +230,7 @@ serve(async (req) => {
     // Authenticate and get security context
     context = await validator.authenticateRequest(req);
   } catch (error) {
-    return validator.createErrorResponse(error.message, 401, corsHeaders);
+    return validator.createErrorResponse((error as Error).message, 401, corsHeaders);
   }
 
   try {
@@ -441,10 +433,10 @@ serve(async (req) => {
     }
   } catch (error) {
     console.error('Error in tasks function:', error);
-    console.error('Error stack:', error.stack);
+    console.error('Error stack:', (error as Error).stack);
     if (context) {
-      await validator.logAuditEvent(context, 'task_operation_failed', 'task', undefined, { error: error.message }, false, error.message);
+      await validator.logAuditEvent(context, 'task_operation_failed', 'task', undefined, { error: (error as Error).message }, false, (error as Error).message);
     }
-    return validator.createErrorResponse(`Internal server error: ${error.message}`, 500, corsHeaders);
+    return validator.createErrorResponse(`Internal server error: ${(error as Error).message}`, 500, corsHeaders);
   }
 });

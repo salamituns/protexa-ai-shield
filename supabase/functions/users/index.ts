@@ -20,7 +20,7 @@ serve(async (req) => {
   try {
     context = await validator.authenticateRequest(req);
   } catch (error) {
-    return validator.createErrorResponse(error.message, 401, corsHeaders);
+    return validator.createErrorResponse((error as Error).message, 401, corsHeaders);
   }
 
   try {
@@ -271,8 +271,8 @@ serve(async (req) => {
   } catch (error) {
     console.error('Error in users function:', error);
     if (context) {
-      await validator.logAuditEvent(context, 'user_operation_failed', 'user', undefined, { error: error.message }, false, error.message);
+      await validator.logAuditEvent(context, 'user_operation_failed', 'user', undefined, { error: (error as Error).message }, false, (error as Error).message);
     }
-    return validator.createErrorResponse(error.message, 500, corsHeaders);
+    return validator.createErrorResponse((error as Error).message, 500, corsHeaders);
   }
 });
