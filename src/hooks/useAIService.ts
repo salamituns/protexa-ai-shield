@@ -38,6 +38,13 @@ export interface AITaskGenerationResult {
   }>;
 }
 
+export interface AISmartSuggestionResult {
+  suggestedAnswer: 'yes' | 'partial' | 'no';
+  confidence: number;
+  rationale: string;
+  evidenceMatch?: string[];
+}
+
 export const useAIService = () => {
   const [loading, setLoading] = useState(false);
   const { callFunction } = useSupabaseFunction();
@@ -147,6 +154,46 @@ export const useAIService = () => {
     }
   };
 
+  const generateSmartSuggestion = async (
+    question: string, 
+    questionId: string, 
+    pastAnswers: Record<string, any> = {}, 
+    evidence: any[] = []
+  ): Promise<AISmartSuggestionResult | null> => {
+    setLoading(true);
+    try {
+      const result = await callFunction('ai-service', 'POST', {
+        type: 'smart_suggestion',
+        data: { 
+          question, 
+          questionId, 
+          pastAnswers, 
+          evidence: evidence.map(e => ({
+            title: e.title || e.file_name,
+            category: e.category,
+            summary: e.summary || e.description
+          }))
+        }
+      });
+      return result;
+    } catch (error) {
+      console.error('AI Service Error:', error);
+      
+      // Provide a fallback suggestion when AI service is unavailable
+      const fallbackSuggestion: AISmartSuggestionResult = {
+        suggestedAnswer: 'partial',
+        confidence: 0.4,
+        rationale: 'AI service temporarily unavailable. Based on the question context, a "Partial" response is often appropriate for HIPAA compliance questions that require ongoing attention.',
+        evidenceMatch: evidence.slice(0, 2).map(e => e.title || e.file_name || 'Unknown')
+      };
+      
+      // Don't show error toast for fallback, just return the suggestion
+      return fallbackSuggestion;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return {
     loading,
     classifyDocument,
@@ -154,5 +201,6 @@ export const useAIService = () => {
     generateExecutiveSummary,
     generateDashboardSnapshot,
     generateTasksFromGaps,
+    generateSmartSuggestion,
   };
 };

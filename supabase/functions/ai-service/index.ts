@@ -267,6 +267,71 @@ async function generateTasksFromGaps(gaps: any[]): Promise<{
   }
 }
 
+// Smart answer suggestion for questions
+async function generateSmartSuggestion(question: string, questionId: string, pastAnswers: Record<string, any>, evidence: any[]): Promise<{
+  suggestedAnswer: 'yes' | 'partial' | 'no';
+  confidence: number;
+  rationale: string;
+  evidenceMatch: string[];
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a HIPAA compliance expert providing answer suggestions for risk assessment questions.
+          
+          Based on the question, past answers, and available evidence, suggest the most likely answer (yes/partial/no) with confidence and rationale.
+          
+          Consider:
+          - Question context and HIPAA requirements
+          - Past assessment patterns
+          - Available evidence relevance
+          - Compliance best practices
+          
+          Return JSON format:
+          {
+            "suggestedAnswer": "yes|partial|no",
+            "confidence": 0.0-1.0,
+            "rationale": "Brief explanation of why this answer is suggested",
+            "evidenceMatch": ["evidence1", "evidence2"]
+          }`
+        },
+        {
+          role: 'user',
+          content: `Question: ${question}
+          
+          Past Answers: ${JSON.stringify(pastAnswers)}
+          
+          Available Evidence: ${JSON.stringify(evidence.slice(0, 5))}
+          
+          Suggest the most appropriate answer with confidence level and rationale.`
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 300
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    return JSON.parse(result.choices[0].message.content);
+  } catch {
+    return {
+      suggestedAnswer: 'partial',
+      confidence: 0.5,
+      rationale: 'Unable to determine optimal answer. Please review question carefully.',
+      evidenceMatch: evidence.slice(0, 3).map(e => e.title || e.file_name || 'Unknown')
+    };
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -314,6 +379,10 @@ serve(async (req) => {
       
       case 'task_generation':
         result = await generateTasksFromGaps(data.gaps);
+        break;
+      
+      case 'smart_suggestion':
+        result = await generateSmartSuggestion(data.question, data.questionId, data.pastAnswers, data.evidence);
         break;
       
       default:

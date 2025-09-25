@@ -3,6 +3,8 @@ import { useNavigate } from "react-router-dom";
 import { useRiskAssessments } from "@/hooks/useRiskAssessments";
 import { useRiskAssessmentSessions } from "@/hooks/useRiskAssessmentSessions";
 import { useRiskAssessmentQuestions } from "@/hooks/useRiskAssessmentQuestions";
+import { useAIService } from "@/hooks/useAIService";
+import { useTasks } from "@/hooks/useTasks";
 import { useToast } from "@/hooks/use-toast";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Layout } from "@/components/Layout";
@@ -12,6 +14,7 @@ import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { AssessmentStepper } from "@/components/AssessmentStepper";
 import { QuestionCard } from "@/components/QuestionCard";
+import { AIGapAnalysis } from "@/components/AIGapAnalysis";
 import { 
   Play, 
   Clock, 
@@ -20,7 +23,8 @@ import {
   FileText,
   Lock,
   Users,
-  RotateCcw
+  RotateCcw,
+  Sparkles
 } from "lucide-react";
 
 export default function RiskAssessments() {
@@ -36,11 +40,15 @@ export default function RiskAssessments() {
     loadSessionResponses
   } = useRiskAssessmentSessions();
   const { questions, loading: questionsLoading } = useRiskAssessmentQuestions('hipaa');
+  const { analyzeGaps, generateTasksFromGaps, loading: aiLoading } = useAIService();
+  const { createTask } = useTasks();
   const [activeTab, setActiveTab] = useState('new');
   const [currentSession, setCurrentSession] = useState<typeof sessions[0] | null>(null);
   const [showResults, setShowResults] = useState(false);
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [assessmentAnswers, setAssessmentAnswers] = useState<Record<string, any>>({});
+  const [gapAnalysis, setGapAnalysis] = useState<any>(null);
+  const [loadingGapAnalysis, setLoadingGapAnalysis] = useState(false);
 
   const loading = assessmentsLoading || sessionsLoading;
 
@@ -177,6 +185,61 @@ export default function RiskAssessments() {
     }
   };
 
+  const performGapAnalysis = async () => {
+    if (!questions || questions.length === 0) return;
+    
+    setLoadingGapAnalysis(true);
+    try {
+      const result = await analyzeGaps(assessmentAnswers, questions);
+      if (result) {
+        setGapAnalysis(result);
+      }
+    } catch (error) {
+      console.error('Error performing gap analysis:', error);
+      toast({
+        title: "AI Analysis Error",
+        description: "Failed to analyze compliance gaps. You can still view your assessment results.",
+        variant: "destructive",
+      });
+    } finally {
+      setLoadingGapAnalysis(false);
+    }
+  };
+
+  const handleCreateTaskFromGap = async (gap: any) => {
+    try {
+      // Generate task from gap using AI
+      const taskResult = await generateTasksFromGaps([gap]);
+      if (taskResult && taskResult.tasks.length > 0) {
+        const taskData = taskResult.tasks[0];
+        
+        // Create the task
+        await createTask({
+          title: taskData.title,
+          description: taskData.description,
+          priority: taskData.priority,
+          status: 'pending',
+          due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
+          estimated_hours: taskData.estimated_hours,
+          assessment_id: currentSession?.assessment_id,
+          gap_id: gap.question_id
+        });
+
+        toast({
+          title: "Task Created",
+          description: "Remediation task has been created successfully.",
+        });
+      }
+    } catch (error) {
+      console.error('Error creating task from gap:', error);
+      toast({
+        title: "Error",
+        description: "Failed to create task from gap.",
+        variant: "destructive",
+      });
+    }
+  };
+
   const completeAssessment = async () => {
     if (currentSession) {
       try {
@@ -206,6 +269,9 @@ export default function RiskAssessments() {
         });
         setCurrentSession(completedSession);
         setShowResults(true);
+
+        // Trigger AI gap analysis
+        await performGapAnalysis();
       } catch (error) {
         console.error('Error completing assessment:', error);
         toast({
@@ -420,6 +486,10 @@ export default function RiskAssessments() {
                   questionNumber={currentQuestionIndex + 1}
                   totalQuestions={questions.length}
                   currentResponse={assessmentAnswers[questions[currentQuestionIndex]?.id]}
+                  questionId={questions[currentQuestionIndex]?.id}
+                  pastAnswers={assessmentAnswers}
+                  evidence={[]} // TODO: Add evidence from evidence management
+                  enableAISuggestions={true}
                 />
               </div>
               <div className="lg:col-span-1">
@@ -439,13 +509,76 @@ export default function RiskAssessments() {
               </div>
             </div>
           ) : currentSession && showResults ? (
-            <div className="text-center space-y-4">
-              <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
-              <div>
-                <h3 className="text-lg font-medium">Assessment Complete</h3>
-                <p className="text-sm text-muted-foreground">Your assessment has been completed successfully</p>
+            <div className="space-y-6">
+              {/* Assessment Complete Header */}
+              <div className="text-center space-y-4">
+                <FileText className="h-12 w-12 mx-auto text-muted-foreground" />
+                <div>
+                  <h3 className="text-lg font-medium">Assessment Complete</h3>
+                  <p className="text-sm text-muted-foreground">Your assessment has been completed successfully</p>
+                </div>
+                <div className="flex items-center justify-center gap-4">
+                  <Button onClick={startNewAssessment}>Start New Assessment</Button>
+                  {!gapAnalysis && !loadingGapAnalysis && (
+                    <Button 
+                      variant="outline" 
+                      onClick={performGapAnalysis}
+                      className="gap-2"
+                    >
+                      <Sparkles className="h-4 w-4" />
+                      Analyze Gaps
+                    </Button>
+                  )}
+                  {loadingGapAnalysis && (
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <Sparkles className="h-4 w-4 animate-spin" />
+                      Analyzing compliance gaps...
+                    </div>
+                  )}
+                </div>
               </div>
-              <Button onClick={startNewAssessment}>Start New Assessment</Button>
+
+              {/* AI Gap Analysis */}
+              {gapAnalysis && (
+                <AIGapAnalysis 
+                  gaps={gapAnalysis.gaps || []} 
+                  onCreateTask={handleCreateTaskFromGap}
+                />
+              )}
+
+              {/* Assessment Summary */}
+              {currentSession && (
+                <Card>
+                  <CardHeader>
+                    <CardTitle className="flex items-center gap-2">
+                      <Shield className="h-5 w-5" />
+                      Assessment Summary
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                      <div className="text-center p-4 rounded-lg bg-muted/50">
+                        <div className="text-2xl font-bold text-primary">
+                          {currentSession.risk_score || 0}%
+                        </div>
+                        <div className="text-sm text-muted-foreground">Risk Score</div>
+                      </div>
+                      <div className="text-center p-4 rounded-lg bg-muted/50">
+                        <div className="text-2xl font-bold capitalize">
+                          {currentSession.risk_level || 'Unknown'}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Risk Level</div>
+                      </div>
+                      <div className="text-center p-4 rounded-lg bg-muted/50">
+                        <div className="text-2xl font-bold">
+                          {Object.keys(assessmentAnswers).length}
+                        </div>
+                        <div className="text-sm text-muted-foreground">Questions Answered</div>
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
+              )}
             </div>
           ) : (
             <Card>

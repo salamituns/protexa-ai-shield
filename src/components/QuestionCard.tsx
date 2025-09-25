@@ -6,6 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
+import { SmartAnswerSuggestions } from '@/components/SmartAnswerSuggestions';
 import { HelpCircle, Upload, FileText, ChevronLeft, ChevronRight, Save } from 'lucide-react';
 
 interface QuestionCardProps {
@@ -24,6 +25,10 @@ interface QuestionCardProps {
     notes?: string;
     evidence?: string;
   };
+  questionId?: string;
+  pastAnswers?: Record<string, any>;
+  evidence?: any[];
+  enableAISuggestions?: boolean;
 }
 
 export function QuestionCard({ 
@@ -37,17 +42,21 @@ export function QuestionCard({
   canGoPrevious = true,
   questionNumber = 1,
   totalQuestions = 35,
-  currentResponse
+  currentResponse,
+  questionId,
+  pastAnswers = {},
+  evidence = [],
+  enableAISuggestions = true
 }: QuestionCardProps) {
   const [selectedAnswer, setSelectedAnswer] = useState<string>(currentResponse?.response || '');
   const [notes, setNotes] = useState(currentResponse?.notes || '');
-  const [evidence, setEvidence] = useState<File | null>(null);
+  const [uploadedFile, setUploadedFile] = useState<File | null>(null);
 
   // Update local state when currentResponse changes (i.e., when navigating between questions)
   React.useEffect(() => {
     setSelectedAnswer(currentResponse?.response || '');
     setNotes(currentResponse?.notes || '');
-    setEvidence(null); // Reset file input when changing questions
+    setUploadedFile(null); // Reset file input when changing questions
   }, [currentResponse]);
 
   const handleSubmit = () => {
@@ -55,7 +64,7 @@ export function QuestionCard({
       onAnswer({
         response: selectedAnswer,
         notes: notes || undefined,
-        evidence: evidence || undefined
+        evidence: uploadedFile || undefined
       });
     }
   };
@@ -63,8 +72,18 @@ export function QuestionCard({
   const handleFileUpload = (event: React.ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0];
     if (file) {
-      setEvidence(file);
+      setUploadedFile(file);
     }
+  };
+
+  const handleSuggestionAccepted = (suggestion: { response: string; confidence: number; rationale: string }) => {
+    setSelectedAnswer(suggestion.response);
+    // Auto-save the suggestion
+    onAnswer({
+      response: suggestion.response,
+      notes: notes || undefined,
+      evidence: uploadedFile || undefined
+    });
   };
 
   return (
@@ -94,6 +113,18 @@ export function QuestionCard({
       </CardHeader>
       
       <CardContent className="space-y-6">
+        {/* AI Smart Suggestions */}
+        {enableAISuggestions && questionId && (
+          <SmartAnswerSuggestions
+            question={question}
+            questionId={questionId}
+            pastAnswers={pastAnswers}
+            evidence={evidence}
+            onSuggestionAccepted={handleSuggestionAccepted}
+            disabled={!!selectedAnswer} // Disable if user has already answered
+          />
+        )}
+
         {/* Answer Options */}
         <div>
           <Label className="text-sm font-medium mb-3 block">Response</Label>
@@ -103,7 +134,7 @@ export function QuestionCard({
             onAnswer({
               response: value,
               notes: notes || undefined,
-              evidence: evidence || undefined
+              evidence: uploadedFile || undefined
             });
           }}>
             <div className="space-y-3">
@@ -150,7 +181,7 @@ export function QuestionCard({
                 onAnswer({
                   response: selectedAnswer,
                   notes: e.target.value || undefined,
-                  evidence: evidence || undefined
+                  evidence: uploadedFile || undefined
                 });
               }
             }}
@@ -164,16 +195,16 @@ export function QuestionCard({
           <div className="border-2 border-dashed border-border rounded-lg p-4 text-center hover:border-primary/50 transition-colors">
             <input
               type="file"
-              id="evidence"
+              id="file-upload"
               className="hidden"
               onChange={handleFileUpload}
               accept=".pdf,.doc,.docx,.jpg,.jpeg,.png,.txt"
             />
-            <Label htmlFor="evidence" className="cursor-pointer">
-              {evidence ? (
+            <Label htmlFor="file-upload" className="cursor-pointer">
+              {uploadedFile ? (
                 <div className="flex items-center justify-center gap-2 text-sm">
                   <FileText className="h-4 w-4" />
-                  <span>{evidence.name}</span>
+                  <span>{uploadedFile.name}</span>
                 </div>
               ) : (
                 <div className="space-y-2">
