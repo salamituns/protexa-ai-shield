@@ -57,17 +57,11 @@ serve(async (req) => {
     switch (method) {
       case 'GET':
         // Support filtering by action, resource_type, user_id, date range
-        // Join with users table to get user names
+        // Note: user_id references auth.users, so we can't join directly
+        // We'll return the user_id and user_email for client-side processing
         let query = supabase
           .from('audit_logs')
-          .select(`
-            *,
-            users:user_id (
-              id,
-              email,
-              raw_user_meta_data
-            )
-          `)
+          .select('*')
           .order('timestamp', { ascending: false });
 
         const action = url.searchParams.get('action');

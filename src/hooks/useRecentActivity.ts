@@ -132,22 +132,12 @@ const getDisplayInfo = (activity: any): { title: string; description: string } =
   };
 };
 
-const getUserDisplayName = (userEmail?: string, userData?: any): string => {
-  if (!userEmail && !userData) return 'System';
+const getUserDisplayName = (userEmail?: string): string => {
+  if (!userEmail) return 'System';
   
-  // Try to get name from user metadata first
-  if (userData?.raw_user_meta_data?.full_name) {
-    return userData.raw_user_meta_data.full_name;
-  }
-  
-  // Fall back to email
-  const email = userEmail || userData?.email;
-  if (email) {
-    const name = email.split('@')[0];
-    return name.charAt(0).toUpperCase() + name.slice(1);
-  }
-  
-  return 'System';
+  // Extract name from email
+  const name = userEmail.split('@')[0];
+  return name.charAt(0).toUpperCase() + name.slice(1);
 };
 
 const formatTimestamp = (timestamp: string): string => {
@@ -199,7 +189,7 @@ export const useRecentActivity = (limit: number = 10) => {
           displayTitle: displayInfo.title,
           displayDescription: displayInfo.description,
           activityType: getActivityType(activity.action, activity.resource_type),
-          userDisplayName: getUserDisplayName(activity.user_email, activity.users)
+          userDisplayName: getUserDisplayName(activity.user_email)
         };
       });
       
