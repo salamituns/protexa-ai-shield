@@ -250,96 +250,139 @@ export function ReportViewer({ report }: ReportViewerProps) {
 
       <Separator />
 
-      {/* Overall Compliance Score */}
+      {/* Report Viewer - Charts Section */}
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BarChart3 className="h-5 w-5" />
-            Overall Compliance Score
+            Report Viewer
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <span className="text-3xl font-bold">{report.score}%</span>
-                <Badge className={`${riskLevel.bg} ${riskLevel.color} border-0`}>
-                  {riskLevel.level}
-                </Badge>
+          {/* Overall Compliance Score */}
+          <div className="mb-8 p-6 bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl border">
+            <div className="flex items-center justify-between mb-6">
+              <h3 className="text-xl font-bold text-gray-800">Overall Compliance Score</h3>
+              <Badge className={`${riskLevel.bg} ${riskLevel.color} border-0 px-3 py-1 text-sm font-medium`}>
+                {riskLevel.level}
+              </Badge>
+            </div>
+            <div className="flex items-center gap-6 mb-6">
+              <div className="text-5xl font-bold text-gray-800">{report.score}%</div>
+              <div className="flex-1">
+                <Progress value={report.score} className="h-6" />
+                <div className="flex justify-between text-xs text-gray-500 mt-2">
+                  <span>0%</span>
+                  <span>50%</span>
+                  <span>100%</span>
+                </div>
               </div>
-              <Progress value={report.score} className="w-full h-4" />
-              <p className="text-sm text-muted-foreground">
-                Your organization's HIPAA compliance posture is moderate but trending upward. 
-                Key gaps remain in physical safeguards and access monitoring.
-              </p>
+            </div>
+            <p className="text-sm text-gray-600 leading-relaxed">
+              Your organization's HIPAA compliance posture is moderate but trending upward. 
+              Key gaps remain in physical safeguards and access monitoring.
+            </p>
+          </div>
+
+          {/* Charts Grid */}
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            {/* Pie Chart Card */}
+            <div className="bg-white p-6 rounded-xl shadow-sm border hover:shadow-md transition-shadow">
+              <h4 className="text-lg font-semibold mb-6 text-center text-gray-800">Compliance Distribution</h4>
+              <div className="h-72 flex items-center justify-center">
+                <ChartContainer config={chartConfig} className="w-full h-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <PieChart>
+                      <Pie
+                        data={categoryData}
+                        cx="50%"
+                        cy="50%"
+                        innerRadius={60}
+                        outerRadius={100}
+                        dataKey="value"
+                        paddingAngle={2}
+                      >
+                        {categoryData.map((entry, index) => (
+                          <Cell key={`cell-${index}`} fill={entry.fill} />
+                        ))}
+                      </Pie>
+                      <ChartTooltip 
+                        content={<ChartTooltipContent />}
+                        formatter={(value, name) => [`${value}%`, name]}
+                      />
+                      <ChartLegend 
+                        content={<ChartLegendContent />}
+                        verticalAlign="bottom"
+                        height={36}
+                      />
+                    </PieChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              </div>
             </div>
 
-            <div className="h-48">
-              <ChartContainer config={chartConfig}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      innerRadius={60}
-                      outerRadius={80}
-                      dataKey="value"
+            {/* Bar Chart Card */}
+            <div className="bg-white p-6 rounded-xl shadow-sm border hover:shadow-md transition-shadow">
+              <h4 className="text-lg font-semibold mb-6 text-center text-gray-800">Category Breakdown</h4>
+              <div className="h-72">
+                <ChartContainer config={chartConfig} className="w-full h-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart 
+                      data={barData} 
+                      margin={{ top: 20, right: 30, left: 20, bottom: 60 }}
                     >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.fill} />
-                      ))}
-                    </Pie>
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <ChartLegend content={<ChartLegendContent />} />
-                  </PieChart>
-                </ResponsiveContainer>
-              </ChartContainer>
+                      <XAxis 
+                        dataKey="category" 
+                        tick={{ fontSize: 12, fill: '#6b7280' }}
+                        axisLine={false}
+                        tickLine={false}
+                        interval={0}
+                      />
+                      <YAxis 
+                        domain={[0, 120]}
+                        tick={{ fontSize: 12, fill: '#6b7280' }}
+                        axisLine={false}
+                        tickLine={false}
+                        tickCount={6}
+                      />
+                      <ChartTooltip 
+                        content={<ChartTooltipContent />}
+                        formatter={(value) => [`${value}%`, 'Score']}
+                      />
+                      <Bar 
+                        dataKey="score" 
+                        fill="hsl(var(--primary))" 
+                        radius={[6, 6, 0, 0]}
+                        maxBarSize={60}
+                      />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </ChartContainer>
+              </div>
             </div>
           </div>
-        </CardContent>
-      </Card>
 
-      {/* Category Breakdown */}
-      <Card>
-        <CardHeader>
-          <CardTitle>Category Breakdown</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
-            <div className="space-y-6">
-              <div className="space-y-4">
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Administrative Safeguards</span>
-                  <span className="font-bold">{report.categories.administrative}%</span>
-                </div>
-                <Progress value={report.categories.administrative} className="h-2" />
-                
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Physical Safeguards</span>
-                  <span className="font-bold">{report.categories.physical}%</span>
-                </div>
-                <Progress value={report.categories.physical} className="h-2" />
-                
-                <div className="flex items-center justify-between">
-                  <span className="font-medium">Technical Safeguards</span>
-                  <span className="font-bold">{report.categories.technical}%</span>
-                </div>
-                <Progress value={report.categories.technical} className="h-2" />
+          {/* Category Progress Bars */}
+          <div className="mt-8 space-y-4">
+            <h4 className="text-md font-semibold">Detailed Category Scores</h4>
+            <div className="space-y-4">
+              <div className="flex items-center justify-between">
+                <span className="font-medium">Administrative Safeguards</span>
+                <span className="font-bold">{report.categories.administrative}%</span>
               </div>
-            </div>
-
-            <div className="h-48">
-              <ChartContainer config={chartConfig}>
-                <ResponsiveContainer width="100%" height="100%">
-                  <BarChart data={barData}>
-                    <XAxis dataKey="category" />
-                    <YAxis />
-                    <ChartTooltip content={<ChartTooltipContent />} />
-                    <Bar dataKey="score" fill="hsl(var(--primary))" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </ChartContainer>
+              <Progress value={report.categories.administrative} className="h-3" />
+              
+              <div className="flex items-center justify-between">
+                <span className="font-medium">Physical Safeguards</span>
+                <span className="font-bold">{report.categories.physical}%</span>
+              </div>
+              <Progress value={report.categories.physical} className="h-3" />
+              
+              <div className="flex items-center justify-between">
+                <span className="font-medium">Technical Safeguards</span>
+                <span className="font-bold">{report.categories.technical}%</span>
+              </div>
+              <Progress value={report.categories.technical} className="h-3" />
             </div>
           </div>
         </CardContent>
