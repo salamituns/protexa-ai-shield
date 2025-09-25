@@ -1,7 +1,13 @@
+import { useState, useEffect } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
+import { Textarea } from "@/components/ui/textarea";
+import { useToast } from "@/components/ui/use-toast";
+import { useAIService } from "@/hooks/useAIService";
+import { useEvidence } from "@/hooks/useEvidence";
+import { useTasks } from "@/hooks/useTasks";
 import { 
   Download, 
   Share2, 
@@ -10,7 +16,12 @@ import {
   CheckCircle2, 
   TrendingUp,
   Users,
-  FileText
+  FileText,
+  RefreshCw,
+  Edit3,
+  Save,
+  X,
+  Loader2
 } from "lucide-react";
 import { 
   ChartContainer,
@@ -29,6 +40,8 @@ interface ExecutiveSummaryProps {
   keyRisks?: string[];
   keyStrengths?: string[];
   scoreTrend?: number;
+  assessmentData?: any;
+  enableAI?: boolean;
 }
 
 export function ExecutiveSummary({ 
@@ -36,8 +49,82 @@ export function ExecutiveSummary({
   categoryScores = { administrative: 0, physical: 0, technical: 0 },
   keyRisks = [],
   keyStrengths = [],
-  scoreTrend = 0
+  scoreTrend = 0,
+  assessmentData,
+  enableAI = true
 }: ExecutiveSummaryProps) {
+  const { toast } = useToast();
+  const { generateExecutiveSummary, loading: aiLoading } = useAIService();
+  const { evidence } = useEvidence();
+  const { tasks } = useTasks();
+  
+  const [aiSummary, setAiSummary] = useState<{
+    summary: string;
+    keyRisks: string[];
+    topActions: string[];
+    sources: string[];
+  } | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedSummary, setEditedSummary] = useState("");
+  const [isGenerating, setIsGenerating] = useState(false);
+
+  // Generate AI summary when component mounts or data changes
+  useEffect(() => {
+    if (enableAI && assessmentData && !aiSummary) {
+      generateAISummary();
+    }
+  }, [enableAI, assessmentData]);
+
+  const generateAISummary = async () => {
+    if (!assessmentData) return;
+    
+    setIsGenerating(true);
+    try {
+      const taskStats = {
+        total: tasks.length,
+        completed: tasks.filter(t => t.status === 'completed').length,
+        pending: tasks.filter(t => t.status === 'pending').length,
+        overdue: tasks.filter(t => t.status === 'overdue').length
+      };
+
+      const result = await generateExecutiveSummary(assessmentData, evidence.length, taskStats);
+      if (result) {
+        setAiSummary(result);
+        setEditedSummary(result.summary);
+      }
+    } catch (error) {
+      console.error('Error generating AI summary:', error);
+      toast({
+        title: "AI Summary Error",
+        description: "Failed to generate executive summary. Using fallback content.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
+  const handleEdit = () => {
+    setIsEditing(true);
+    setEditedSummary(aiSummary?.summary || "");
+  };
+
+  const handleSave = () => {
+    if (aiSummary) {
+      setAiSummary({ ...aiSummary, summary: editedSummary });
+    }
+    setIsEditing(false);
+    toast({
+      title: "Summary Updated",
+      description: "Executive summary has been updated",
+    });
+  };
+
+  const handleCancel = () => {
+    setEditedSummary(aiSummary?.summary || "");
+    setIsEditing(false);
+  };
+
   const getRiskLevel = (score: number) => {
     if (score >= 80) return { 
       level: "Low Risk", 
@@ -66,15 +153,18 @@ export function ExecutiveSummary({
     { name: "Gap", value: 100 - score, fill: "hsl(var(--muted))" }
   ];
 
-  const topStrengths = keyStrengths.length > 0 ? keyStrengths : [
+  // Use AI-generated content if available, otherwise fall back to props
+  const topStrengths = aiSummary?.topActions || (keyStrengths.length > 0 ? keyStrengths : [
     "No completed assessments yet",
     "Start your first assessment to see strengths"
-  ];
+  ]);
 
-  const topWeaknesses = keyRisks.length > 0 ? keyRisks : [
+  const topWeaknesses = aiSummary?.keyRisks || (keyRisks.length > 0 ? keyRisks : [
     "No immediate risks identified",
     "Continue monitoring compliance status"
-  ];
+  ]);
+
+  const summaryText = aiSummary?.summary || "Compliance assessment completed. Review detailed findings for specific recommendations.";
 
   const chartConfig = {
     compliant: {
@@ -99,6 +189,22 @@ export function ExecutiveSummary({
         </div>
 
         <div className="flex items-center gap-2">
+          {enableAI && (
+            <Button 
+              variant="outline" 
+              size="sm" 
+              onClick={generateAISummary}
+              disabled={isGenerating}
+              className="gap-2"
+            >
+              {isGenerating ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <RefreshCw className="h-4 w-4" />
+              )}
+              {isGenerating ? "Generating..." : "Regenerate AI Summary"}
+            </Button>
+          )}
           <Button variant="outline" size="sm" className="gap-2">
             <Download className="h-4 w-4" />
             Download Summary
@@ -242,6 +348,78 @@ export function ExecutiveSummary({
           </div>
         </CardContent>
       </Card>
+
+      {/* AI-Generated Executive Summary */}
+      {enableAI && (
+        <Card>
+          <CardHeader>
+            <div className="flex items-center justify-between">
+              <CardTitle className="flex items-center gap-2">
+                <FileText className="h-5 w-5" />
+                Executive Summary
+                {aiSummary && (
+                  <Badge variant="secondary" className="ml-2">
+                    AI Generated
+                  </Badge>
+                )}
+              </CardTitle>
+              {aiSummary && !isEditing && (
+                <Button variant="ghost" size="sm" onClick={handleEdit} className="gap-2">
+                  <Edit3 className="h-4 w-4" />
+                  Edit
+                </Button>
+              )}
+            </div>
+          </CardHeader>
+          <CardContent>
+            {isGenerating ? (
+              <div className="flex items-center justify-center py-8">
+                <Loader2 className="h-6 w-6 animate-spin mr-2" />
+                <span>Generating AI summary...</span>
+              </div>
+            ) : isEditing ? (
+              <div className="space-y-4">
+                <Textarea
+                  value={editedSummary}
+                  onChange={(e) => setEditedSummary(e.target.value)}
+                  className="min-h-32"
+                  placeholder="Enter executive summary..."
+                />
+                <div className="flex gap-2">
+                  <Button onClick={handleSave} size="sm" className="gap-2">
+                    <Save className="h-4 w-4" />
+                    Save
+                  </Button>
+                  <Button onClick={handleCancel} variant="outline" size="sm" className="gap-2">
+                    <X className="h-4 w-4" />
+                    Cancel
+                  </Button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-4">
+                <p className="text-sm leading-relaxed whitespace-pre-wrap">
+                  {summaryText}
+                </p>
+                
+                {/* Sources */}
+                {aiSummary?.sources && aiSummary.sources.length > 0 && (
+                  <div className="pt-4 border-t">
+                    <h4 className="text-sm font-medium mb-2">Sources:</h4>
+                    <div className="flex flex-wrap gap-2">
+                      {aiSummary.sources.map((source, index) => (
+                        <Badge key={index} variant="outline" className="text-xs">
+                          {source}
+                        </Badge>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       {/* Top 3 Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

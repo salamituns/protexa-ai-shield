@@ -35,7 +35,7 @@
 - ✅ **Auto-remediation Task Creation** - Connected to task creation workflow
 
 #### 2. **Evidence Management - Missing Advanced Features**
-- ❌ **Evidence → Question Linking** - No bidirectional linking between evidence and assessment questions
+- ✅ **Evidence → Question Linking** - Bidirectional linking with semantic similarity matching
 - ✅ **OCR for Images/PDFs** - Tesseract.js integration for image and document text extraction
 - ❌ **HIPAA Section Mapping** - AI suggestions don't map to specific HIPAA sections
 
@@ -75,13 +75,32 @@
 - ✅ **AI Integration with OCR** - Extracted text automatically used for AI classification
 - ✅ **Progress Indicators** - Real-time OCR processing feedback and text preview
 - ✅ **Error Handling** - Graceful fallbacks when OCR processing fails
+- ✅ **Evidence-Question Linking** - Bidirectional semantic similarity matching between evidence and questions
+- ✅ **Embedding Service** - TF-IDF-based text similarity for finding related content
+- ✅ **UI Integration** - LinkedEvidence and LinkedQuestions components in QuestionCard and EvidenceDetail
+
+#### **Week 2: Evidence-Question Linking (COMPLETED)**
+- ✅ **Embedding Service** - `embeddingService.ts` with TF-IDF text similarity
+- ✅ **Linking Hook** - `useEvidenceLinking.ts` for bidirectional connections
+- ✅ **LinkedEvidence Component** - Shows relevant evidence in QuestionCard
+- ✅ **LinkedQuestions Component** - Shows relevant questions in EvidenceDetail
+- ✅ **Semantic Matching** - Cosine similarity with configurable thresholds
+- ✅ **Real-time Updates** - Auto-refresh when evidence/questions change
+- ✅ **User Experience** - Clickable links with similarity scores and metadata
 
 ### **🔄 IN PROGRESS (Week 2-3)**
 
-#### **Next Priority: Evidence-Question Linking**
-- 🔄 **Embedding-based Similarity Matching** - Create semantic connections between evidence and questions
-- 🔄 **Bidirectional Linking** - Show "Linked Evidence" in questions and "Relevant Questions" in evidence
-- 🔄 **AI-Powered Suggestions** - Use embeddings to suggest relevant evidence for each question
+#### **Next Priority: Executive Summary AI Integration (COMPLETED)**
+- ✅ **AI-Generated Executive Summary** - Integrated with AI service for dynamic content generation
+- ✅ **Evidence Citations** - Added source attribution and evidence references
+- ✅ **Editable AI Summaries** - Users can edit and customize AI-generated content
+- ✅ **Real-time Generation** - Automatic summary generation with manual refresh option
+- ✅ **Progressive Enhancement** - Works with or without AI features enabled
+
+#### **Next Priority: Report Wizard AI Integration**
+- 🔄 **AI-Powered Report Generation** - Add AI capabilities to ReportWizard component
+- 🔄 **Dynamic Content Selection** - AI suggests relevant sections based on data
+- 🔄 **Automated Report Assembly** - AI helps assemble comprehensive reports
 
 ---
 
@@ -267,8 +286,8 @@ TESSERACT_JS_WORKER_PATH=/path/to/worker
 - [x] Gap analysis integrated into risk assessment completion flow
 - [x] Smart answer suggestions working on 80%+ of questions
 - [x] OCR processing working for PDF and image uploads
-- [ ] AI-generated executive summaries with citations
-- [ ] Evidence-question linking functional
+- [x] AI-generated executive summaries with citations
+- [x] Evidence-question linking functional
 
 ### **Phase 2 Success Criteria:**
 - [ ] AI task assignment accuracy > 70%

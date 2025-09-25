@@ -45,6 +45,23 @@ export interface AISmartSuggestionResult {
   evidenceMatch?: string[];
 }
 
+export interface AIReportResult {
+  title: string;
+  summary: string;
+  sections: Array<{
+    title: string;
+    content: string;
+    priority: 'high' | 'medium' | 'low';
+  }>;
+  recommendations: string[];
+  sources: string[];
+  metadata: {
+    generatedAt: string;
+    reportType: string;
+    dataPoints: number;
+  };
+}
+
 export const useAIService = () => {
   const [loading, setLoading] = useState(false);
   const { callFunction } = useSupabaseFunction();
@@ -194,6 +211,42 @@ export const useAIService = () => {
     }
   };
 
+  const generateReport = async (
+    reportType: string,
+    reportData: any,
+    assessmentData: any = {},
+    evidenceData: any[] = []
+  ): Promise<AIReportResult | null> => {
+    setLoading(true);
+    try {
+      const result = await callFunction('ai-service', 'POST', {
+        type: 'report_generation',
+        data: { 
+          reportType,
+          reportData,
+          assessmentData,
+          evidenceData: evidenceData.map(e => ({
+            title: e.title || e.file_name,
+            category: e.category,
+            summary: e.summary || e.description,
+            uploaded_at: e.uploaded_at || e.created_at
+          }))
+        }
+      });
+      return result;
+    } catch (error) {
+      console.error('AI Report Generation Error:', error);
+      toast({
+        title: "Report Generation Error",
+        description: error instanceof Error ? error.message : "Failed to generate AI report",
+        variant: "destructive",
+      });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return {
     loading,
     classifyDocument,
@@ -202,5 +255,6 @@ export const useAIService = () => {
     generateDashboardSnapshot,
     generateTasksFromGaps,
     generateSmartSuggestion,
+    generateReport,
   };
 };

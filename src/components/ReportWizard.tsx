@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -7,6 +7,10 @@ import { Textarea } from "@/components/ui/textarea";
 import { Checkbox } from "@/components/ui/checkbox";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Progress } from "@/components/ui/progress";
+import { useToast } from "@/components/ui/use-toast";
+import { useAIService, AIReportResult } from "@/hooks/useAIService";
+import { useEvidence } from "@/hooks/useEvidence";
+import { useRiskAssessments } from "@/hooks/useRiskAssessments";
 import { 
   FileText, 
   Users, 
@@ -15,7 +19,12 @@ import {
   Calendar,
   ArrowRight,
   ArrowLeft,
-  CheckCircle2
+  CheckCircle2,
+  Sparkles,
+  Loader2,
+  RefreshCw,
+  Download,
+  Eye
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 
@@ -30,6 +39,11 @@ interface ReportWizardProps {
 type WizardStep = 1 | 2 | 3 | 4;
 
 export function ReportWizard({ onComplete }: ReportWizardProps) {
+  const { toast } = useToast();
+  const { generateReport, loading: aiLoading } = useAIService();
+  const { evidence } = useEvidence();
+  const { riskAssessments } = useRiskAssessments();
+  
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [formData, setFormData] = useState({
     reportType: "",
@@ -41,8 +55,12 @@ export function ReportWizard({ onComplete }: ReportWizardProps) {
       start: "",
       end: ""
     },
-    customNotes: ""
+    customNotes: "",
+    enableAI: true
   });
+  const [aiReport, setAiReport] = useState<AIReportResult | null>(null);
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [showPreview, setShowPreview] = useState(false);
 
   const reportTypes = [
     {
@@ -101,14 +119,76 @@ export function ReportWizard({ onComplete }: ReportWizardProps) {
     }
   };
 
+  const generateAIReport = async () => {
+    if (!formData.reportType) return;
+    
+    setIsGenerating(true);
+    try {
+      const assessmentData = riskAssessments.length > 0 ? {
+        totalAssessments: riskAssessments.length,
+        recentAssessments: riskAssessments.slice(0, 5).map(a => ({
+          id: a.id,
+          title: a.title,
+          score: a.score,
+          status: a.status,
+          created_at: a.created_at
+        }))
+      } : {};
+
+      const filteredEvidence = evidence.filter(e => 
+        formData.evidenceCategories.length === 0 || 
+        formData.evidenceCategories.includes(e.category || '')
+      );
+
+      const result = await generateReport(
+        formData.reportType,
+        formData,
+        assessmentData,
+        filteredEvidence
+      );
+
+      if (result) {
+        setAiReport(result);
+        setShowPreview(true);
+        toast({
+          title: "AI Report Generated",
+          description: "Your AI-powered report has been generated successfully",
+        });
+      }
+    } catch (error) {
+      console.error('Error generating AI report:', error);
+      toast({
+        title: "Report Generation Error",
+        description: "Failed to generate AI report. Please try again.",
+        variant: "destructive",
+      });
+    } finally {
+      setIsGenerating(false);
+    }
+  };
+
   const handleComplete = () => {
-    // Generate report data from form
-    const reportData = {
-      title: formData.title || `${formData.reportType} Report`,
-      type: formData.reportType,
-      content: formData,
-    };
-    onComplete(reportData);
+    if (formData.enableAI && aiReport) {
+      // Use AI-generated report
+      const reportData = {
+        title: aiReport.title,
+        type: formData.reportType,
+        content: {
+          ...formData,
+          aiGenerated: true,
+          aiReport: aiReport
+        },
+      };
+      onComplete(reportData);
+    } else {
+      // Use traditional report data
+      const reportData = {
+        title: formData.title || `${formData.reportType} Report`,
+        type: formData.reportType,
+        content: formData,
+      };
+      onComplete(reportData);
+    }
   };
 
   const renderStepContent = () => {
@@ -211,6 +291,17 @@ export function ReportWizard({ onComplete }: ReportWizardProps) {
                     className="mt-2"
                   />
                 </div>
+              </div>
+
+              <div className="flex items-center space-x-2">
+                <Checkbox
+                  id="enableAI"
+                  checked={formData.enableAI}
+                  onCheckedChange={(checked) => setFormData({ ...formData, enableAI: !!checked })}
+                />
+                <Label htmlFor="enableAI" className="text-sm cursor-pointer">
+                  Enable AI-powered report generation
+                </Label>
               </div>
             </div>
           </div>
@@ -356,6 +447,85 @@ export function ReportWizard({ onComplete }: ReportWizardProps) {
                 className="mt-2"
               />
             </div>
+
+            {/* AI Report Generation */}
+            {formData.enableAI && (
+              <Card className="border-primary/20 bg-primary/5">
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2 text-primary">
+                    <Sparkles className="h-5 w-5" />
+                    AI-Powered Report Generation
+                  </CardTitle>
+                  <CardDescription>
+                    Generate a comprehensive, AI-powered report based on your data and selections
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div>
+                      <p className="text-sm font-medium">AI Report Status</p>
+                      <p className="text-xs text-muted-foreground">
+                        {aiReport ? 'Report generated successfully' : 'No AI report generated yet'}
+                      </p>
+                    </div>
+                    <div className="flex gap-2">
+                      {aiReport && (
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => setShowPreview(!showPreview)}
+                          className="gap-2"
+                        >
+                          <Eye className="h-4 w-4" />
+                          {showPreview ? 'Hide' : 'Preview'}
+                        </Button>
+                      )}
+                      <Button
+                        onClick={generateAIReport}
+                        disabled={isGenerating || !formData.reportType}
+                        className="gap-2"
+                      >
+                        {isGenerating ? (
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        ) : (
+                          <Sparkles className="h-4 w-4" />
+                        )}
+                        {isGenerating ? 'Generating...' : aiReport ? 'Regenerate' : 'Generate AI Report'}
+                      </Button>
+                    </div>
+                  </div>
+
+                  {/* AI Report Preview */}
+                  {showPreview && aiReport && (
+                    <div className="mt-4 p-4 border rounded-lg bg-background">
+                      <h4 className="font-medium mb-2">{aiReport.title}</h4>
+                      <p className="text-sm text-muted-foreground mb-3">{aiReport.summary}</p>
+                      
+                      <div className="space-y-2">
+                        <h5 className="text-sm font-medium">Key Sections:</h5>
+                        <div className="space-y-1">
+                          {aiReport.sections.slice(0, 3).map((section, index) => (
+                            <div key={index} className="flex items-center gap-2 text-xs">
+                              <Badge variant={section.priority === 'high' ? 'destructive' : section.priority === 'medium' ? 'default' : 'secondary'}>
+                                {section.priority}
+                              </Badge>
+                              <span>{section.title}</span>
+                            </div>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="mt-3 pt-3 border-t">
+                        <div className="flex items-center justify-between text-xs text-muted-foreground">
+                          <span>Generated: {new Date(aiReport.metadata.generatedAt).toLocaleString()}</span>
+                          <span>{aiReport.metadata.dataPoints} data points</span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
+                </CardContent>
+              </Card>
+            )}
           </div>
         );
     }

@@ -267,6 +267,126 @@ async function generateTasksFromGaps(gaps: any[]): Promise<{
   }
 }
 
+// Report generation
+async function generateReport(reportType: string, reportData: any, assessmentData: any, evidenceData: any[]): Promise<{
+  title: string;
+  summary: string;
+  sections: Array<{
+    title: string;
+    content: string;
+    priority: 'high' | 'medium' | 'low';
+  }>;
+  recommendations: string[];
+  sources: string[];
+  metadata: {
+    generatedAt: string;
+    reportType: string;
+    dataPoints: number;
+  };
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a HIPAA compliance expert generating comprehensive reports for healthcare organizations.
+          
+          Based on the report type and provided data, generate a professional, detailed report with:
+          - Executive summary
+          - Relevant sections based on data availability
+          - Actionable recommendations
+          - Source citations
+          
+          Report types:
+          - risk_assessment: Focus on risk analysis, scoring, and mitigation strategies
+          - executive_summary: High-level overview for leadership
+          - audit_report: Detailed documentation for audit readiness
+          - compliance_status: Current status and gap analysis
+          
+          Return JSON format:
+          {
+            "title": "Report Title",
+            "summary": "Executive summary paragraph",
+            "sections": [
+              {
+                "title": "Section Title",
+                "content": "Detailed section content",
+                "priority": "high|medium|low"
+              }
+            ],
+            "recommendations": ["recommendation 1", "recommendation 2"],
+            "sources": ["source 1", "source 2"],
+            "metadata": {
+              "generatedAt": "ISO timestamp",
+              "reportType": "report_type",
+              "dataPoints": number
+            }
+          }`
+        },
+        {
+          role: 'user',
+          content: `Generate a ${reportType} report with the following data:
+          
+          Report Configuration: ${JSON.stringify(reportData)}
+          Assessment Data: ${JSON.stringify(assessmentData)}
+          Evidence Data: ${JSON.stringify(evidenceData.slice(0, 10))}
+          
+          Create a comprehensive, professional report suitable for healthcare compliance teams.`
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 2000
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    const generated = JSON.parse(result.choices[0].message.content);
+    return {
+      ...generated,
+      metadata: {
+        ...generated.metadata,
+        generatedAt: new Date().toISOString(),
+        dataPoints: evidenceData.length
+      }
+    };
+  } catch {
+    return {
+      title: `${reportType.replace('_', ' ').toUpperCase()} Report`,
+      summary: 'Compliance report generated based on available data. Review detailed findings for specific recommendations.',
+      sections: [
+        {
+          title: 'Executive Summary',
+          content: 'This report provides an overview of the current compliance status based on available assessment and evidence data.',
+          priority: 'high'
+        },
+        {
+          title: 'Key Findings',
+          content: 'Analysis of the provided data reveals areas of strength and opportunities for improvement in HIPAA compliance.',
+          priority: 'high'
+        }
+      ],
+      recommendations: [
+        'Review and update policies regularly',
+        'Conduct regular staff training',
+        'Implement continuous monitoring'
+      ],
+      sources: ['Risk Assessment Data', 'Evidence Repository'],
+      metadata: {
+        generatedAt: new Date().toISOString(),
+        reportType,
+        dataPoints: evidenceData.length
+      }
+    };
+  }
+}
+
 // Smart answer suggestion for questions
 async function generateSmartSuggestion(question: string, questionId: string, pastAnswers: Record<string, any>, evidence: any[]): Promise<{
   suggestedAnswer: 'yes' | 'partial' | 'no';
@@ -383,6 +503,10 @@ serve(async (req) => {
       
       case 'smart_suggestion':
         result = await generateSmartSuggestion(data.question, data.questionId, data.pastAnswers, data.evidence);
+        break;
+      
+      case 'report_generation':
+        result = await generateReport(data.reportType, data.reportData, data.assessmentData, data.evidenceData);
         break;
       
       default:
