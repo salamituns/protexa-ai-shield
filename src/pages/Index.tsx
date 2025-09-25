@@ -3,12 +3,14 @@ import { ComplianceScore } from "@/components/ComplianceScore";
 import { RiskCard, RiskLevel } from "@/components/RiskCard";
 import { QuickActions } from "@/components/QuickActions";
 import { RecentActivity } from "@/components/RecentActivity";
+import { AIDashboardSnapshot } from "@/components/AIDashboardSnapshot";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAuth } from "@/hooks/useAuth";
+import { useAIService } from "@/hooks/useAIService";
 import { useRiskAssessmentSessions } from "@/hooks/useRiskAssessmentSessions";
 import { useUsers } from "@/hooks/useUsers";
 import { useTasks } from "@/hooks/useTasks";
@@ -27,12 +29,35 @@ import {
 
 const Index = () => {
   const { user, userRole, isAdmin } = useAuth();
+  const { generateDashboardSnapshot } = useAIService();
   const { sessions, loading: sessionsLoading } = useRiskAssessmentSessions();
   const { users, loading: usersLoading } = useUsers();
   const { tasks, loading: tasksLoading } = useTasks();
   const { reports, loading: reportsLoading } = useReports();
+  const [aiSnapshot, setAISnapshot] = useState(null);
+  const [loadingSnapshot, setLoadingSnapshot] = useState(false);
 
   const loading = sessionsLoading || usersLoading || tasksLoading || reportsLoading;
+
+  const refreshAISnapshot = async () => {
+    setLoadingSnapshot(true);
+    const recentData = {
+      totalSessions: sessions.length,
+      completedSessions: sessions.filter(s => s.status === 'completed').length,
+      overdueTasks: tasks.filter(t => 
+        t.status !== 'completed' && 
+        t.due_date && 
+        new Date(t.due_date) < new Date()
+      ).length,
+      totalReports: reports.length,
+      timestamp: new Date().toISOString(),
+    };
+    const result = await generateDashboardSnapshot(recentData);
+    if (result) {
+      setAISnapshot(result);
+    }
+    setLoadingSnapshot(false);
+  };
 
   // Calculate dashboard metrics based on user role
   const dashboardMetrics = useMemo(() => {
@@ -145,6 +170,13 @@ const Index = () => {
     };
   }, [sessions, users, tasks, reports, loading, user, isAdmin]);
 
+  // Auto-refresh AI snapshot when data changes
+  useMemo(() => {
+    if (user && !loading) {
+      refreshAISnapshot();
+    }
+  }, [user, sessions, tasks, reports]);
+
   if (loading) {
     return (
       <Layout title="Dashboard" subtitle="HIPAA Compliance Overview">
@@ -255,6 +287,41 @@ const Index = () => {
           </div>
           <div>
             <QuickActions />
+          </div>
+        </div>
+
+        {/* AI Insights Section */}
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
+          <AIDashboardSnapshot 
+            snapshot={aiSnapshot}
+            onRefresh={refreshAISnapshot}
+            loading={loadingSnapshot}
+          />
+          <div>
+            <h3 className="text-xl font-light tracking-tight text-foreground mb-4">
+              What to Fix Next
+            </h3>
+            {metrics.overdueTasks > 0 || metrics.criticalTasks > 0 ? (
+              <div className="space-y-3">
+                {metrics.overdueTasks > 0 && (
+                  <div className="p-4 bg-destructive/10 border border-destructive/20 rounded-lg">
+                    <h4 className="font-medium text-destructive text-sm">High Priority</h4>
+                    <p className="text-sm mt-1">Address {metrics.overdueTasks} overdue tasks immediately</p>
+                  </div>
+                )}
+                {metrics.criticalTasks > 0 && (
+                  <div className="p-4 bg-amber-50 dark:bg-amber-950 border border-amber-200 dark:border-amber-800 rounded-lg">
+                    <h4 className="font-medium text-amber-700 dark:text-amber-300 text-sm">Medium Priority</h4>
+                    <p className="text-sm text-muted-foreground mt-1">Review {metrics.criticalTasks} critical tasks this week</p>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="p-6 text-center text-muted-foreground">
+                <CheckCircle className="h-8 w-8 mx-auto mb-2 text-green-500" />
+                <p className="text-sm">All priorities are up to date!</p>
+              </div>
+            )}
           </div>
         </div>
 

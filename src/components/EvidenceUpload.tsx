@@ -8,8 +8,9 @@ import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/components/ui/use-toast";
 import { useEvidence } from "@/hooks/useEvidence";
+import { useAIService } from "@/hooks/useAIService";
 import { supabase } from "@/integrations/supabase/client";
-import { Upload, X, FileText, Sparkles } from "lucide-react";
+import { Upload, X, FileText, Sparkles, Loader2 } from "lucide-react";
 
 interface EvidenceUploadProps {
   onSuccess: (evidence: {
@@ -33,6 +34,7 @@ interface EvidenceUploadProps {
 export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadProps) => {
   const { toast } = useToast();
   const { createEvidence } = useEvidence();
+  const { classifyDocument, loading: aiLoading } = useAIService();
   const [file, setFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [progress, setProgress] = useState(0);
@@ -45,6 +47,11 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
   });
   const [dragActive, setDragActive] = useState(false);
   const [tagInput, setTagInput] = useState("");
+  const [aiSuggestions, setAISuggestions] = useState<{
+    category: string;
+    tags: string[];
+    summary: string;
+  } | null>(null);
 
   const categories = [
     "Policy Document",
@@ -137,16 +144,37 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
       title: fileName.replace(/_/g, " ")
     }));
 
-    // AI-suggested tags based on filename (simplified simulation)
-    const suggestedFromFile = [];
-    const lowerFileName = fileName.toLowerCase();
-    if (lowerFileName.includes("policy")) suggestedFromFile.push("Policy");
-    if (lowerFileName.includes("training")) suggestedFromFile.push("Training");
-    if (lowerFileName.includes("audit")) suggestedFromFile.push("Audit");
-    if (lowerFileName.includes("access")) suggestedFromFile.push("Access Control");
-    if (lowerFileName.includes("hipaa")) suggestedFromFile.push("HIPAA");
-    
-    setMetadata(prev => ({ ...prev, tags: suggestedFromFile }));
+    // Reset AI suggestions
+    setAISuggestions(null);
+  };
+
+  const handleAIAnalysis = async () => {
+    if (!file) return;
+
+    try {
+      const text = await file.text();
+      const result = await classifyDocument(text, file.name);
+      if (result) {
+        setAISuggestions(result);
+        // Auto-apply suggestions to form
+        setMetadata(prev => ({
+          ...prev,
+          category: result.category,
+          tags: result.tags,
+          notes: result.summary
+        }));
+        toast({
+          title: "AI Analysis Complete",
+          description: "Document has been analyzed and suggestions applied",
+        });
+      }
+    } catch (error) {
+      toast({
+        title: "Analysis Error",
+        description: "Could not analyze document content",
+        variant: "destructive",
+      });
+    }
   };
 
   const addTag = (tag: string) => {
@@ -289,21 +317,38 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
         onDrop={handleDrop}
       >
         {file ? (
-          <div className="flex items-center justify-center gap-3">
-            <FileText className="h-8 w-8 text-primary" />
-            <div>
-              <p className="font-medium">{file.name}</p>
-              <p className="text-sm text-muted-foreground">
-                {(file.size / 1024 / 1024).toFixed(1)} MB
-              </p>
+          <div className="space-y-3">
+            <div className="flex items-center justify-center gap-3">
+              <FileText className="h-8 w-8 text-primary" />
+              <div>
+                <p className="font-medium">{file.name}</p>
+                <p className="text-sm text-muted-foreground">
+                  {(file.size / 1024 / 1024).toFixed(1)} MB
+                </p>
+              </div>
+              <Button
+                type="button"
+                variant="ghost"
+                size="icon"
+                onClick={() => setFile(null)}
+              >
+                <X className="h-4 w-4" />
+              </Button>
             </div>
             <Button
               type="button"
-              variant="ghost"
-              size="icon"
-              onClick={() => setFile(null)}
+              variant="outline"
+              size="sm"
+              onClick={handleAIAnalysis}
+              disabled={aiLoading}
+              className="w-full flex items-center gap-2"
             >
-              <X className="h-4 w-4" />
+              {aiLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Sparkles className="h-4 w-4" />
+              )}
+              {aiLoading ? "Analyzing..." : "AI Auto-Fill"}
             </Button>
           </div>
         ) : (
@@ -369,6 +414,11 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
                   ))}
                 </SelectContent>
               </Select>
+              {aiSuggestions && (
+                <p className="text-xs text-muted-foreground">
+                  AI suggested: {aiSuggestions.category}
+                </p>
+              )}
             </div>
           </div>
 
@@ -456,7 +506,7 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
             <Button type="button" variant="outline" onClick={() => setFile(null)}>
               Cancel
             </Button>
-            <Button type="submit" disabled={uploading || !metadata.category}>
+            <Button type="submit" disabled={uploading || !metadata.category || aiLoading}>
               {uploading ? "Uploading..." : "Upload Evidence"}
             </Button>
           </div>

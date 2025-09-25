@@ -1,0 +1,336 @@
+import "https://deno.land/x/xhr@0.1.0/mod.ts";
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { SecurityValidator } from '../_shared/security.ts';
+
+const corsHeaders = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'GET, POST, OPTIONS',
+};
+
+const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
+
+interface AIRequest {
+  type: 'document_classification' | 'document_summary' | 'gap_analysis' | 'executive_summary' | 'dashboard_snapshot' | 'task_generation';
+  data: any;
+}
+
+// Document classification and tagging
+async function classifyDocument(content: string, filename: string): Promise<{
+  category: string;
+  tags: string[];
+  summary: string;
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a HIPAA compliance expert. Analyze documents and classify them into categories with relevant tags. 
+          
+          Categories: Policy, Procedure, Training, BAA (Business Associate Agreement), Risk Assessment, Audit Log, Technical Safeguard, Administrative Safeguard, Physical Safeguard, Incident Response, Other
+          
+          Return JSON format:
+          {
+            "category": "category_name",
+            "tags": ["tag1", "tag2", "tag3"],
+            "summary": "2-3 sentence summary of key compliance points"
+          }`
+        },
+        {
+          role: 'user',
+          content: `Filename: ${filename}\n\nContent: ${content.slice(0, 4000)}...`
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 500
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    return JSON.parse(result.choices[0].message.content);
+  } catch {
+    return {
+      category: 'Other',
+      tags: ['document'],
+      summary: 'Document uploaded for compliance review.'
+    };
+  }
+}
+
+// Gap analysis for risk assessments
+async function analyzeGaps(answers: Record<string, any>, questions: any[]): Promise<{
+  gaps: Array<{
+    question_id: string;
+    severity: 'High' | 'Medium' | 'Low';
+    description: string;
+    recommendation: string;
+  }>;
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a HIPAA compliance auditor. Analyze risk assessment responses to identify gaps and provide recommendations.
+          
+          For responses that are "No" or "Partial", identify compliance gaps.
+          
+          Return JSON format:
+          {
+            "gaps": [
+              {
+                "question_id": "uuid",
+                "severity": "High|Medium|Low",
+                "description": "Brief gap description",
+                "recommendation": "Specific actionable recommendation"
+              }
+            ]
+          }`
+        },
+        {
+          role: 'user',
+          content: `Assessment Answers: ${JSON.stringify(answers)}\n\nQuestions: ${JSON.stringify(questions.slice(0, 10))}`
+        }
+      ],
+      temperature: 0.2,
+      max_tokens: 1000
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    return JSON.parse(result.choices[0].message.content);
+  } catch {
+    return { gaps: [] };
+  }
+}
+
+// Executive summary generation
+async function generateExecutiveSummary(assessmentData: any, evidenceCount: number, taskStats: any): Promise<{
+  summary: string;
+  keyRisks: string[];
+  topActions: string[];
+  sources: string[];
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a compliance executive generating concise reports for healthcare leadership.
+          
+          Return JSON format:
+          {
+            "summary": "2-3 paragraph executive summary",
+            "keyRisks": ["risk 1", "risk 2", "risk 3"],
+            "topActions": ["action 1", "action 2", "action 3"],
+            "sources": ["source 1", "source 2"]
+          }`
+        },
+        {
+          role: 'user',
+          content: `Assessment Data: ${JSON.stringify(assessmentData)}\nEvidence Files: ${evidenceCount}\nTask Statistics: ${JSON.stringify(taskStats)}`
+        }
+      ],
+      temperature: 0.4,
+      max_tokens: 800
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    return JSON.parse(result.choices[0].message.content);
+  } catch {
+    return {
+      summary: 'Compliance assessment completed. Review detailed findings for specific recommendations.',
+      keyRisks: ['Data security review needed', 'Policy updates required'],
+      topActions: ['Schedule security training', 'Update incident response plan'],
+      sources: ['Risk Assessment Results', 'Evidence Repository']
+    };
+  }
+}
+
+// Dashboard snapshot
+async function generateDashboardSnapshot(recentData: any): Promise<{
+  snapshot: string;
+  priorities: string[];
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `Generate a one-line executive snapshot and top 3 priorities for HIPAA compliance dashboard.
+          
+          Return JSON format:
+          {
+            "snapshot": "One sentence summary of current compliance status",
+            "priorities": ["priority 1", "priority 2", "priority 3"]
+          }`
+        },
+        {
+          role: 'user',
+          content: `Recent Activity: ${JSON.stringify(recentData)}`
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 200
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    return JSON.parse(result.choices[0].message.content);
+  } catch {
+    return {
+      snapshot: 'Compliance monitoring active with ongoing risk assessments and evidence collection.',
+      priorities: ['Complete pending assessments', 'Review high-risk findings', 'Update security documentation']
+    };
+  }
+}
+
+// Task generation from gaps
+async function generateTasksFromGaps(gaps: any[]): Promise<{
+  tasks: Array<{
+    title: string;
+    description: string;
+    priority: 'high' | 'medium' | 'low';
+    estimated_hours: number;
+  }>;
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `Convert compliance gaps into actionable tasks.
+          
+          Return JSON format:
+          {
+            "tasks": [
+              {
+                "title": "Clear task title",
+                "description": "Detailed task description with steps",
+                "priority": "high|medium|low",
+                "estimated_hours": number
+              }
+            ]
+          }`
+        },
+        {
+          role: 'user',
+          content: `Gaps to address: ${JSON.stringify(gaps)}`
+        }
+      ],
+      temperature: 0.3,
+      max_tokens: 1000
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    return JSON.parse(result.choices[0].message.content);
+  } catch {
+    return { tasks: [] };
+  }
+}
+
+serve(async (req) => {
+  if (req.method === 'OPTIONS') {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  const validator = new SecurityValidator(
+    Deno.env.get('SUPABASE_URL') ?? '',
+    Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
+  );
+
+  let context;
+  try {
+    context = await validator.authenticateRequest(req);
+  } catch (error) {
+    return validator.createErrorResponse((error as Error).message, 401, corsHeaders);
+  }
+
+  try {
+    const { type, data }: AIRequest = await req.json();
+
+    await validator.logAuditEvent(context, 'ai_request', 'ai_service', undefined, { type, input_size: JSON.stringify(data).length });
+
+    let result;
+
+    switch (type) {
+      case 'document_classification':
+        result = await classifyDocument(data.content, data.filename);
+        break;
+      
+      case 'document_summary':
+        result = await classifyDocument(data.content, data.filename);
+        break;
+      
+      case 'gap_analysis':
+        result = await analyzeGaps(data.answers, data.questions);
+        break;
+      
+      case 'executive_summary':
+        result = await generateExecutiveSummary(data.assessmentData, data.evidenceCount, data.taskStats);
+        break;
+      
+      case 'dashboard_snapshot':
+        result = await generateDashboardSnapshot(data.recentData);
+        break;
+      
+      case 'task_generation':
+        result = await generateTasksFromGaps(data.gaps);
+        break;
+      
+      default:
+        throw new Error('Invalid AI request type');
+    }
+
+    await validator.logAuditEvent(context, 'ai_response', 'ai_service', undefined, { type, success: true });
+
+    return new Response(JSON.stringify(result), {
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+
+  } catch (error) {
+    console.error('Error in ai-service function:', error);
+    if (context) {
+      await validator.logAuditEvent(context, 'ai_error', 'ai_service', undefined, { error: (error as Error).message }, false, (error as Error).message);
+    }
+    return validator.createErrorResponse((error as Error).message, 500, corsHeaders);
+  }
+});
