@@ -109,6 +109,7 @@ export default function Tasks() {
   const [isEditingTask, setIsEditingTask] = useState(false);
   const [editingTask, setEditingTask] = useState<Partial<Task>>({});
   const [selectedDate, setSelectedDate] = useState<Date | undefined>(undefined);
+  const [isUpdating, setIsUpdating] = useState(false);
   
   // Attachments state
   const [attachments, setAttachments] = useState<any[]>([]);
@@ -209,17 +210,33 @@ export default function Tasks() {
   // Task editing functions
   const handleEditTask = () => {
     if (!selectedTask) return;
-    setEditingTask({ ...selectedTask });
+    
+    // Ensure all required properties are defined with safe defaults
+    setEditingTask({
+      ...selectedTask,
+      description: selectedTask.description || '',
+      assigned_to: selectedTask.assigned_to || '',
+      priority: selectedTask.priority || 'medium',
+      status: selectedTask.status || 'pending',
+      due_date: selectedTask.due_date || ''
+    });
     setIsEditingTask(true);
+    
     // Initialize selectedDate for calendar picker
     if (selectedTask.due_date) {
       setSelectedDate(new Date(selectedTask.due_date));
+    } else {
+      setSelectedDate(undefined);
     }
   };
 
   const handleSaveTask = async () => {
     if (!selectedTask || !editingTask) return;
+    
+    setIsUpdating(true);
     try {
+      console.log('Saving task with data:', editingTask);
+      
       // Track changes before updating
       const changes = [];
       if (editingTask.description !== selectedTask.description) {
@@ -238,7 +255,9 @@ export default function Tasks() {
         changes.push({ field: 'due_date', old: selectedTask.due_date, new: editingTask.due_date });
       }
 
-      await updateTask(selectedTask.id, editingTask);
+      const updatedTask = await updateTask(selectedTask.id, editingTask);
+      console.log('Task updated successfully:', updatedTask);
+      
       setSelectedTask({ ...selectedTask, ...editingTask });
       setIsEditingTask(false);
       setEditingTask({});
@@ -249,6 +268,9 @@ export default function Tasks() {
       });
     } catch (error) {
       console.error('Error updating task:', error);
+      // Error is already handled by the useTasks hook with toast
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -259,15 +281,28 @@ export default function Tasks() {
 
   const handleMarkComplete = async () => {
     if (!selectedTask) return;
+    
+    setIsUpdating(true);
     try {
-      await updateTask(selectedTask.id, { 
+      console.log('Marking task as complete:', selectedTask.id);
+      
+      const updateData = { 
         status: 'completed',
         completed_at: new Date().toISOString()
-      });
+      };
+      
+      console.log('Update data:', updateData);
+      
+      const updatedTask = await updateTask(selectedTask.id, updateData);
+      console.log('Task marked complete successfully:', updatedTask);
+      
       setSelectedTask({ ...selectedTask, status: 'completed', completed_at: new Date().toISOString() });
       addActivity('completed', 'Marked task as completed');
     } catch (error) {
       console.error('Error marking task complete:', error);
+      // Error is already handled by the useTasks hook with toast
+    } finally {
+      setIsUpdating(false);
     }
   };
 
@@ -724,7 +759,7 @@ export default function Tasks() {
 
       {/* Task Detail Sheet */}
       <Sheet open={!!selectedTask} onOpenChange={() => setSelectedTask(null)}>
-        <SheetContent className="w-[600px] sm:max-w-[600px]">
+        <SheetContent className="w-[600px] sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           {selectedTask && (
             <>
               <SheetHeader>
@@ -746,14 +781,25 @@ export default function Tasks() {
                       placeholder="Enter task description..."
                     />
                   ) : (
-                    <p className="mt-1 text-sm text-muted-foreground">{selectedTask.description || 'No description provided'}</p>
+                    <div 
+                      className="mt-1 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors"
+                      onClick={handleEditTask}
+                      title="Click to edit"
+                    >
+                      <p className="text-sm text-muted-foreground">{selectedTask.description || 'No description provided'}</p>
+                    </div>
                   )}
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   {/* Assigned To */}
                   <div>
-                    <Label className="text-sm font-medium">Assigned To</Label>
+                    <div className="flex items-center gap-1 mb-1">
+                      <Label className="text-sm font-medium">Assigned To</Label>
+                      {!isEditingTask && (
+                        <Edit3 className="h-3 w-3 text-muted-foreground" />
+                      )}
+                    </div>
                     {isEditingTask ? (
                       <Select
                         value={editingTask.assigned_to || ''}
@@ -764,7 +810,7 @@ export default function Tasks() {
                         </SelectTrigger>
                         <SelectContent>
                           <SelectItem value="">Unassigned</SelectItem>
-                          {users.map((user) => (
+                          {users && users.length > 0 ? users.map((user) => (
                             <SelectItem key={user.id} value={user.id}>
                               <div className="flex items-center gap-2">
                                 <Avatar className="h-4 w-4">
@@ -775,11 +821,17 @@ export default function Tasks() {
                                 {user.full_name || user.email}
                               </div>
                             </SelectItem>
-                          ))}
+                          )) : (
+                            <SelectItem value="" disabled>No users available</SelectItem>
+                          )}
                         </SelectContent>
                       </Select>
                     ) : (
-                      <div className="mt-1">
+                      <div 
+                        className="mt-1 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={handleEditTask}
+                        title="Click to edit"
+                      >
                         <div className="flex items-center gap-2">
                           <Avatar className="h-6 w-6">
                             <AvatarFallback className="text-xs">
@@ -805,7 +857,12 @@ export default function Tasks() {
                   
                   {/* Priority */}
                   <div>
-                    <Label className="text-sm font-medium">Priority</Label>
+                    <div className="flex items-center gap-1 mb-1">
+                      <Label className="text-sm font-medium">Priority</Label>
+                      {!isEditingTask && (
+                        <Edit3 className="h-3 w-3 text-muted-foreground" />
+                      )}
+                    </div>
                     {isEditingTask ? (
                       <Select
                         value={editingTask.priority || 'medium'}
@@ -822,7 +879,11 @@ export default function Tasks() {
                         </SelectContent>
                       </Select>
                     ) : (
-                      <div className="mt-1">
+                      <div 
+                        className="mt-1 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={handleEditTask}
+                        title="Click to edit"
+                      >
                         <Badge className={priorityConfig[selectedTask.priority].color}>
                           {priorityConfig[selectedTask.priority].label}
                         </Badge>
@@ -834,7 +895,12 @@ export default function Tasks() {
                 <div className="grid grid-cols-2 gap-4">
                   {/* Due Date */}
                   <div>
-                    <Label className="text-sm font-medium">Due Date</Label>
+                    <div className="flex items-center gap-1 mb-1">
+                      <Label className="text-sm font-medium">Due Date</Label>
+                      {!isEditingTask && (
+                        <Edit3 className="h-3 w-3 text-muted-foreground" />
+                      )}
+                    </div>
                     {isEditingTask ? (
                       <Popover>
                         <PopoverTrigger asChild>
@@ -862,7 +928,11 @@ export default function Tasks() {
                         </PopoverContent>
                       </Popover>
                     ) : (
-                      <div className="mt-1 font-medium">
+                      <div 
+                        className="mt-1 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors font-medium"
+                        onClick={handleEditTask}
+                        title="Click to edit"
+                      >
                         {selectedTask.due_date ? format(new Date(selectedTask.due_date), "MMMM dd, yyyy") : 'No due date set'}
                       </div>
                     )}
@@ -870,7 +940,12 @@ export default function Tasks() {
                   
                   {/* Status */}
                   <div>
-                    <Label className="text-sm font-medium">Status</Label>
+                    <div className="flex items-center gap-1 mb-1">
+                      <Label className="text-sm font-medium">Status</Label>
+                      {!isEditingTask && (
+                        <Edit3 className="h-3 w-3 text-muted-foreground" />
+                      )}
+                    </div>
                     {isEditingTask ? (
                       <Select
                         value={editingTask.status || 'pending'}
@@ -887,7 +962,11 @@ export default function Tasks() {
                         </SelectContent>
                       </Select>
                     ) : (
-                      <div className="mt-1">
+                      <div 
+                        className="mt-1 p-2 rounded-md hover:bg-muted/50 cursor-pointer transition-colors"
+                        onClick={handleEditTask}
+                        title="Click to edit"
+                      >
                         <Badge className={statusConfig[selectedTask.status].color}>
                           {statusConfig[selectedTask.status].label}
                         </Badge>
@@ -1113,35 +1192,55 @@ export default function Tasks() {
                   </div>
                 </div>
 
-                <div className="flex gap-2 pt-4 border-t">
+                <div className="sticky bottom-0 bg-background border-t pt-4 mt-6">
+                  <div className="flex gap-2">
                   {isEditingTask ? (
                     <>
-                      <Button onClick={handleSaveTask} className="flex-1">
-                        <Save className="h-4 w-4 mr-2" />
-                        Save Changes
+                      <Button onClick={handleSaveTask} className="flex-1" disabled={isUpdating}>
+                        {isUpdating ? (
+                          <>
+                            <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-white mr-2"></div>
+                            Saving...
+                          </>
+                        ) : (
+                          <>
+                            <Save className="h-4 w-4 mr-2" />
+                            Save Changes
+                          </>
+                        )}
                       </Button>
-                      <Button variant="outline" onClick={handleCancelEdit} className="flex-1">
+                      <Button variant="outline" onClick={handleCancelEdit} className="flex-1" disabled={isUpdating}>
                         <X className="h-4 w-4 mr-2" />
                         Cancel
                       </Button>
                     </>
                   ) : (
                     <>
-                      <Button variant="outline" onClick={handleEditTask} className="flex-1">
+                      <Button variant="outline" onClick={handleEditTask} className="flex-1" disabled={isUpdating}>
                         <Edit3 className="h-4 w-4 mr-2" />
                         Edit Task
                       </Button>
                       {selectedTask.status !== 'completed' && (
-                        <Button variant="outline" onClick={handleMarkComplete} className="flex-1">
-                          <CheckSquare className="h-4 w-4 mr-2" />
-                          Mark Complete
+                        <Button variant="outline" onClick={handleMarkComplete} className="flex-1" disabled={isUpdating}>
+                          {isUpdating ? (
+                            <>
+                              <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-gray-900 mr-2"></div>
+                              Updating...
+                            </>
+                          ) : (
+                            <>
+                              <CheckSquare className="h-4 w-4 mr-2" />
+                              Mark Complete
+                            </>
+                          )}
                         </Button>
                       )}
-                      <Button variant="outline" onClick={handleDeleteTask} className="text-red-600 hover:text-red-700">
+                      <Button variant="outline" onClick={handleDeleteTask} className="text-red-600 hover:text-red-700" disabled={isUpdating}>
                         <Trash2 className="h-4 w-4" />
                       </Button>
                     </>
                   )}
+                  </div>
                 </div>
               </div>
             </>
