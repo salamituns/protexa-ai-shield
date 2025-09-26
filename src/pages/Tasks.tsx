@@ -701,7 +701,12 @@ export default function Tasks() {
                       </TableCell>
                       <TableCell>
                         <div className="space-y-1">
-                          <div className="font-medium">{task.assigned_to || 'Unassigned'}</div>
+                          <div className="font-medium">
+                            {task.assigned_to ? 
+                              users.find(u => u.user_id === task.assigned_to)?.full_name || 
+                              users.find(u => u.user_id === task.assigned_to)?.email || 'Unknown User' : 'Unassigned'
+                            }
+                          </div>
                           <div className="text-sm text-muted-foreground">Staff</div>
                         </div>
                       </TableCell>
@@ -812,7 +817,7 @@ export default function Tasks() {
                         <SelectContent>
                           <SelectItem value="unassigned">Unassigned</SelectItem>
                           {users && users.length > 0 ? users.map((user) => (
-                            <SelectItem key={user.id} value={user.id}>
+                            <SelectItem key={user.id} value={user.user_id}>
                               <div className="flex items-center gap-2">
                                 <Avatar className="h-4 w-4">
                                   <AvatarFallback className="text-xs">
@@ -836,18 +841,18 @@ export default function Tasks() {
                         <div className="flex items-center gap-2">
                           <Avatar className="h-6 w-6">
                             <AvatarFallback className="text-xs">
-                              {selectedTask.assigned_to ? 
-                                users.find(u => u.id === selectedTask.assigned_to)?.full_name?.charAt(0) || 
-                                users.find(u => u.id === selectedTask.assigned_to)?.email?.charAt(0) || 'U' : 'U'
-                              }
+                               {selectedTask.assigned_to ? 
+                                users.find(u => u.user_id === selectedTask.assigned_to)?.full_name?.charAt(0) || 
+                                users.find(u => u.user_id === selectedTask.assigned_to)?.email?.charAt(0) || 'U' : 'U'
+                               }
                             </AvatarFallback>
                           </Avatar>
                           <div>
                             <div className="font-medium">
-                              {selectedTask.assigned_to ? 
-                                users.find(u => u.id === selectedTask.assigned_to)?.full_name || 
-                                users.find(u => u.id === selectedTask.assigned_to)?.email || 'Unknown User' : 'Unassigned'
-                              }
+                               {selectedTask.assigned_to ? 
+                                users.find(u => u.user_id === selectedTask.assigned_to)?.full_name || 
+                                users.find(u => u.user_id === selectedTask.assigned_to)?.email || 'Unknown User' : 'Unassigned'
+                               }
                             </div>
                             <div className="text-sm text-muted-foreground">Staff</div>
                           </div>
