@@ -39,15 +39,15 @@ class OCRService {
    */
   private async initializeWorker(): Promise<Tesseract.Worker> {
     if (!this.worker) {
-      this.worker = await Tesseract.createWorker({
-        logger: (m) => {
+      this.worker = await Tesseract.createWorker(['eng'], undefined, {
+        logger: (m: any) => {
           if (m.status === 'recognizing text') {
             console.log(`OCR Progress: ${Math.round(m.progress * 100)}%`);
           }
         },
       });
-      await this.worker.loadLanguage('eng');
-      await this.worker.initialize('eng');
+      await (this.worker as any).loadLanguage('eng');
+      await (this.worker as any).initialize('eng');
     }
     return this.worker;
   }

@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { useTasks } from "@/hooks/useTasks";
+import { useTasks, Task } from "@/hooks/useTasks";
 import { useUsers, UserProfile } from "@/hooks/useUsers";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
@@ -287,8 +287,8 @@ export default function Tasks() {
     try {
       console.log('Marking task as complete:', selectedTask.id);
       
-      const updateData = { 
-        status: 'completed',
+      const updateData: Partial<Task> = { 
+        status: 'completed' as const,
         completed_at: new Date().toISOString()
       };
       
@@ -803,14 +803,14 @@ export default function Tasks() {
                     </div>
                     {isEditingTask ? (
                       <Select
-                        value={editingTask.assigned_to || ''}
-                        onValueChange={(value) => setEditingTask({ ...editingTask, assigned_to: value })}
+                        value={editingTask.assigned_to || 'unassigned'}
+                        onValueChange={(value) => setEditingTask({ ...editingTask, assigned_to: value === 'unassigned' ? null : value })}
                       >
                         <SelectTrigger className="mt-1">
                           <SelectValue placeholder="Select assignee" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Unassigned</SelectItem>
+                          <SelectItem value="unassigned">Unassigned</SelectItem>
                           {users && users.length > 0 ? users.map((user) => (
                             <SelectItem key={user.id} value={user.id}>
                               <div className="flex items-center gap-2">
@@ -823,7 +823,7 @@ export default function Tasks() {
                               </div>
                             </SelectItem>
                           )) : (
-                            <SelectItem value="" disabled>No users available</SelectItem>
+                            <SelectItem value="no-users" disabled>No users available</SelectItem>
                           )}
                         </SelectContent>
                       </Select>
