@@ -62,8 +62,7 @@ const priorityConfig = {
 
 const statusConfig = {
   'pending': { label: "Pending", color: "bg-gray-100 text-gray-800" },
-  'not-started': { label: "Not Started", color: "bg-gray-100 text-gray-800" },
-  'in-progress': { label: "In Progress", color: "bg-blue-100 text-blue-800" },
+  'in_progress': { label: "In Progress", color: "bg-blue-100 text-blue-800" },
   'completed': { label: "Completed", color: "bg-green-100 text-green-800" },
   'overdue': { label: "Overdue", color: "bg-red-100 text-red-800" }
 };
@@ -544,8 +543,7 @@ export default function Tasks() {
             <SelectContent>
               <SelectItem value="all">All Status</SelectItem>
               <SelectItem value="pending">Pending</SelectItem>
-              <SelectItem value="not-started">Not Started</SelectItem>
-              <SelectItem value="in-progress">In Progress</SelectItem>
+              <SelectItem value="in_progress">In Progress</SelectItem>
               <SelectItem value="completed">Completed</SelectItem>
               <SelectItem value="overdue">Overdue</SelectItem>
             </SelectContent>
