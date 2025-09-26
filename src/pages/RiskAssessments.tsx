@@ -219,10 +219,7 @@ export default function RiskAssessments() {
           description: taskData.description,
           priority: taskData.priority,
           status: 'pending',
-          due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString(), // 7 days from now
-          estimated_hours: taskData.estimated_hours,
-          assessment_id: currentSession?.assessment_id,
-          gap_id: gap.question_id
+          due_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString() // 7 days from now
         });
 
         toast({

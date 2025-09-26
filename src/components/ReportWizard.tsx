@@ -42,7 +42,7 @@ export function ReportWizard({ onComplete }: ReportWizardProps) {
   const { toast } = useToast();
   const { generateReport, loading: aiLoading } = useAIService();
   const { evidence } = useEvidence();
-  const { riskAssessments } = useRiskAssessments();
+  const { assessments } = useRiskAssessments();
   
   const [currentStep, setCurrentStep] = useState<WizardStep>(1);
   const [formData, setFormData] = useState({
@@ -124,12 +124,12 @@ export function ReportWizard({ onComplete }: ReportWizardProps) {
     
     setIsGenerating(true);
     try {
-      const assessmentData = riskAssessments.length > 0 ? {
-        totalAssessments: riskAssessments.length,
-        recentAssessments: riskAssessments.slice(0, 5).map(a => ({
+      const assessmentData = assessments.length > 0 ? {
+        totalAssessments: assessments.length,
+        recentAssessments: assessments.slice(0, 5).map(a => ({
           id: a.id,
           title: a.title,
-          score: a.score,
+          score: a.risk_score || 0,
           status: a.status,
           created_at: a.created_at
         }))

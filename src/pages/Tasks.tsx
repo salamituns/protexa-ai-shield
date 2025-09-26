@@ -15,7 +15,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
-import { useTasks } from "@/hooks/useTasks";
+import { useTasks, Task } from "@/hooks/useTasks";
 import { useUsers, UserProfile } from "@/hooks/useUsers";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
@@ -287,8 +287,8 @@ export default function Tasks() {
     try {
       console.log('Marking task as complete:', selectedTask.id);
       
-      const updateData = { 
-        status: 'completed',
+      const updateData: Partial<Task> = { 
+        status: 'completed' as const,
         completed_at: new Date().toISOString()
       };
       
@@ -701,7 +701,12 @@ export default function Tasks() {
                       </TableCell>
                       <TableCell>
                         <div className="space-y-1">
-                          <div className="font-medium">{task.assigned_to || 'Unassigned'}</div>
+                          <div className="font-medium">
+                            {task.assigned_to ? 
+                              users.find(u => u.user_id === task.assigned_to)?.full_name || 
+                              users.find(u => u.user_id === task.assigned_to)?.email || 'Unknown User' : 'Unassigned'
+                            }
+                          </div>
                           <div className="text-sm text-muted-foreground">Staff</div>
                         </div>
                       </TableCell>
@@ -803,16 +808,16 @@ export default function Tasks() {
                     </div>
                     {isEditingTask ? (
                       <Select
-                        value={editingTask.assigned_to || ''}
-                        onValueChange={(value) => setEditingTask({ ...editingTask, assigned_to: value })}
+                        value={editingTask.assigned_to || 'unassigned'}
+                        onValueChange={(value) => setEditingTask({ ...editingTask, assigned_to: value === 'unassigned' ? null : value })}
                       >
                         <SelectTrigger className="mt-1">
                           <SelectValue placeholder="Select assignee" />
                         </SelectTrigger>
                         <SelectContent>
-                          <SelectItem value="">Unassigned</SelectItem>
+                          <SelectItem value="unassigned">Unassigned</SelectItem>
                           {users && users.length > 0 ? users.map((user) => (
-                            <SelectItem key={user.id} value={user.id}>
+                            <SelectItem key={user.id} value={user.user_id}>
                               <div className="flex items-center gap-2">
                                 <Avatar className="h-4 w-4">
                                   <AvatarFallback className="text-xs">
@@ -823,7 +828,7 @@ export default function Tasks() {
                               </div>
                             </SelectItem>
                           )) : (
-                            <SelectItem value="" disabled>No users available</SelectItem>
+                            <SelectItem value="no-users" disabled>No users available</SelectItem>
                           )}
                         </SelectContent>
                       </Select>
@@ -836,18 +841,18 @@ export default function Tasks() {
                         <div className="flex items-center gap-2">
                           <Avatar className="h-6 w-6">
                             <AvatarFallback className="text-xs">
-                              {selectedTask.assigned_to ? 
-                                users.find(u => u.id === selectedTask.assigned_to)?.full_name?.charAt(0) || 
-                                users.find(u => u.id === selectedTask.assigned_to)?.email?.charAt(0) || 'U' : 'U'
-                              }
+                               {selectedTask.assigned_to ? 
+                                users.find(u => u.user_id === selectedTask.assigned_to)?.full_name?.charAt(0) || 
+                                users.find(u => u.user_id === selectedTask.assigned_to)?.email?.charAt(0) || 'U' : 'U'
+                               }
                             </AvatarFallback>
                           </Avatar>
                           <div>
                             <div className="font-medium">
-                              {selectedTask.assigned_to ? 
-                                users.find(u => u.id === selectedTask.assigned_to)?.full_name || 
-                                users.find(u => u.id === selectedTask.assigned_to)?.email || 'Unknown User' : 'Unassigned'
-                              }
+                               {selectedTask.assigned_to ? 
+                                users.find(u => u.user_id === selectedTask.assigned_to)?.full_name || 
+                                users.find(u => u.user_id === selectedTask.assigned_to)?.email || 'Unknown User' : 'Unassigned'
+                               }
                             </div>
                             <div className="text-sm text-muted-foreground">Staff</div>
                           </div>
