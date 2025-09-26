@@ -501,14 +501,6 @@ serve(async (req) => {
         result = await generateTasksFromGaps(data.gaps);
         break;
       
-      case 'smart_suggestion':
-        result = await generateSmartSuggestion(data.question, data.questionId, data.pastAnswers, data.evidence);
-        break;
-      
-      case 'report_generation':
-        result = await generateReport(data.reportType, data.reportData, data.assessmentData, data.evidenceData);
-        break;
-      
       default:
         throw new Error('Invalid AI request type');
     }

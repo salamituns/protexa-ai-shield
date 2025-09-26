@@ -42,14 +42,22 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
         return validator.createErrorResponse(commentsError.message, 500, corsHeaders);
       }
 
-      // Fetch user information for each comment
+      // Fetch user information for each comment from profiles table
       const commentsWithUsers = await Promise.all(
         comments.map(async (comment: any) => {
           try {
+            // Get user profile data from profiles table
+            const { data: profileData, error: profileError } = await validator.supabase
+              .from('profiles')
+              .select('full_name, user_id')
+              .eq('user_id', comment.user_id)
+              .single();
+
+            // Get user email from auth admin API as fallback
             const { data: userData, error: userError } = await validator.supabase.auth.admin.getUserById(comment.user_id);
             
-            if (userError || !userData.user) {
-              console.log('Error fetching user for comment:', userError);
+            if (profileError && userError) {
+              console.log('Error fetching user data:', { profileError, userError });
               return {
                 ...comment,
                 user: {
@@ -63,9 +71,9 @@ async function handleCommentsEndpoint(req: Request, method: string, taskId: stri
             return {
               ...comment,
               user: {
-                id: userData.user.id,
-                email: userData.user.email,
-                full_name: userData.user.user_metadata?.full_name || userData.user.email?.split('@')[0] || 'Unknown User'
+                id: comment.user_id,
+                email: userData?.user?.email || 'Unknown User',
+                full_name: profileData?.full_name || userData?.user?.user_metadata?.full_name || userData?.user?.email?.split('@')[0] || 'Unknown User'
               }
             };
           } catch (error) {
@@ -372,7 +380,20 @@ serve(async (req) => {
           return validator.createErrorResponse('Invalid task ID format', 400, corsHeaders);
         }
 
-        const updateData = await req.json();
+        const rawUpdateData = await req.json();
+        console.log('Raw update data received:', rawUpdateData);
+        
+        // Filter out read-only fields that shouldn't be updated
+        const allowedFields = ['title', 'description', 'status', 'priority', 'due_date', 'assigned_to', 'completed_at'];
+        const updateData: any = {};
+        
+        allowedFields.forEach(field => {
+          if (rawUpdateData[field] !== undefined) {
+            updateData[field] = rawUpdateData[field];
+          }
+        });
+        
+        console.log('Filtered update data:', updateData);
         
         // Validate and sanitize update data
         if (updateData.title) {
@@ -385,6 +406,11 @@ serve(async (req) => {
         
         if (updateData.description) {
           updateData.description = validator.sanitizeString(updateData.description);
+        }
+        
+        // Handle assigned_to field - convert empty string to null
+        if (updateData.assigned_to === '') {
+          updateData.assigned_to = null;
         }
         
         // Log audit event
