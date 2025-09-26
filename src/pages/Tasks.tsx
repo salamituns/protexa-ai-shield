@@ -43,7 +43,8 @@ import {
   Flag,
   Upload,
   Trash2,
-  MessageSquare
+  MessageSquare,
+  X
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
