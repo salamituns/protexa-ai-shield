@@ -1,9 +1,11 @@
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar";
 import { AppSidebar } from "@/components/AppSidebar";
 import { UserMenu } from "@/components/UserMenu";
-import { Bell } from "lucide-react";
+import { GlobalSearch } from "@/components/GlobalSearch";
+import { CopilotChat } from "@/components/CopilotChat";
+import { Bell, MessageSquare, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { ReactNode } from "react";
+import { ReactNode, useState, useEffect, useRef } from "react";
 
 interface LayoutProps {
   children: ReactNode;
@@ -12,6 +14,26 @@ interface LayoutProps {
 }
 
 export const Layout = ({ children, title, subtitle }: LayoutProps) => {
+  const [showSearch, setShowSearch] = useState(false);
+  const [showCopilot, setShowCopilot] = useState(false);
+  const searchRef = useRef<HTMLDivElement>(null);
+  const copilotRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdowns when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchRef.current && !searchRef.current.contains(event.target as Node)) {
+        setShowSearch(false);
+      }
+      if (copilotRef.current && !copilotRef.current.contains(event.target as Node)) {
+        setShowCopilot(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
   return (
     <SidebarProvider>
       <div className="min-h-screen flex w-full bg-background">
@@ -31,6 +53,56 @@ export const Layout = ({ children, title, subtitle }: LayoutProps) => {
             </div>
             
             <div className="flex items-center gap-4">
+              {/* Global Search */}
+              <div ref={searchRef} className="relative">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowSearch(!showSearch)}
+                  className="gap-2"
+                >
+                  <Search className="h-4 w-4" />
+                  Search
+                </Button>
+                {showSearch && (
+                  <div className="absolute top-full right-0 mt-2 w-96 z-50">
+                    <GlobalSearch 
+                      onResultClick={(result) => {
+                        console.log('Search result clicked:', result);
+                        setShowSearch(false);
+                        // Navigate to result URL
+                        window.location.href = result.url;
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
+              {/* Copilot Chat */}
+              <div ref={copilotRef} className="relative">
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={() => setShowCopilot(!showCopilot)}
+                  className="gap-2"
+                >
+                  <MessageSquare className="h-4 w-4" />
+                  Copilot
+                </Button>
+                {showCopilot && (
+                  <div className="absolute top-full right-0 mt-2 w-96 h-96 z-50">
+                    <CopilotChat 
+                      onSourceClick={(source) => {
+                        console.log('Copilot source clicked:', source);
+                        setShowCopilot(false);
+                        // Navigate to source URL
+                        window.location.href = source.url;
+                      }}
+                    />
+                  </div>
+                )}
+              </div>
+
               <Button variant="ghost" size="sm" className="relative rounded-full h-10 w-10 p-0">
                 <Bell className="h-4 w-4" />
                 <span className="absolute -top-1 -right-1 w-2 h-2 bg-primary rounded-full"></span>

@@ -4,6 +4,8 @@ import { RiskCard, RiskLevel } from "@/components/RiskCard";
 import { QuickActions } from "@/components/QuickActions";
 import { RecentActivity } from "@/components/RecentActivity";
 import { AIDashboardSnapshot } from "@/components/AIDashboardSnapshot";
+import { AnomalyDetection } from "@/components/AnomalyDetection";
+import { TrendAnalysis } from "@/components/TrendAnalysis";
 import { Layout } from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -322,6 +324,49 @@ const Index = () => {
                 <p className="text-sm">All priorities are up to date!</p>
               </div>
             )}
+          </div>
+        </div>
+
+        {/* Advanced AI Analytics Section */}
+        <div className="space-y-6">
+          <div className="flex items-center justify-between">
+            <div>
+              <h2 className="text-xl font-light tracking-tight text-foreground">AI Analytics</h2>
+              <p className="text-sm text-muted-foreground font-light mt-1">
+                Advanced AI-powered insights and monitoring
+              </p>
+            </div>
+            <Button variant="outline" size="sm" className="font-light">
+              Configure
+            </Button>
+          </div>
+          
+          <div className="grid grid-cols-1 xl:grid-cols-2 gap-8">
+            <AnomalyDetection 
+              onAnomalyClick={(anomaly) => {
+                console.log('Anomaly clicked:', anomaly);
+                // Handle anomaly click - could open detailed view or take action
+              }}
+              autoRefresh={true}
+              refreshInterval={5}
+            />
+            
+            <TrendAnalysis 
+              onTrendClick={(trend) => {
+                console.log('Trend clicked:', trend);
+                // Handle trend click - could open detailed analysis
+              }}
+              onInsightClick={(insight) => {
+                console.log('Insight clicked:', insight);
+                // Handle insight click - could show recommendations
+              }}
+              onPredictionClick={(prediction) => {
+                console.log('Prediction clicked:', prediction);
+                // Handle prediction click - could show forecast details
+              }}
+              autoRefresh={true}
+              refreshInterval={10}
+            />
           </div>
         </div>
 
