@@ -17,6 +17,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { useTasks, Task } from "@/hooks/useTasks";
 import { useUsers, UserProfile } from "@/hooks/useUsers";
+import { useAuth } from "@/hooks/useAuth";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
   CalendarIcon, 
@@ -88,6 +89,7 @@ export default function Tasks() {
     deleteTaskComment 
   } = useTasks();
   const { users } = useUsers();
+  const { profile } = useAuth();
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPriority, setFilterPriority] = useState<string>('all');
@@ -117,6 +119,16 @@ export default function Tasks() {
   
   // Activity tracking state
   const [activities, setActivities] = useState<any[]>([]);
+
+  // Sync selectedTask with updated tasks array
+  useEffect(() => {
+    if (selectedTask) {
+      const updatedTask = tasks.find(task => task.id === selectedTask.id);
+      if (updatedTask) {
+        setSelectedTask(updatedTask);
+      }
+    }
+  }, [tasks, selectedTask?.id]);
 
   // Calculate statistics
   const totalTasks = tasks?.length || 0;
@@ -172,7 +184,10 @@ export default function Tasks() {
     if (!selectedTask || !newComment.trim()) return;
     
     try {
-      await addTaskComment(selectedTask.id, newComment.trim());
+      console.log('Adding comment to task:', selectedTask.id, 'Comment:', newComment.trim());
+      const newCommentData = await addTaskComment(selectedTask.id, newComment.trim());
+      console.log('Comment added successfully:', newCommentData);
+      
       addActivity('commented', 'Added a comment');
       setNewComment('');
     } catch (error) {
@@ -361,14 +376,14 @@ export default function Tasks() {
   // Activity tracking functions
   const addActivity = (action: string, details: string, field?: string, oldValue?: string, newValue?: string) => {
     const activity = {
-      id: Date.now().toString(),
+      id: crypto.randomUUID(),
       action,
       details,
       field,
       oldValue,
       newValue,
       timestamp: new Date().toISOString(),
-      user: 'Current User' // In real app, get from auth context
+      user: profile?.full_name || profile?.user_id || 'Current User'
     };
     setActivities(prev => [activity, ...prev]);
   };
@@ -398,10 +413,13 @@ export default function Tasks() {
   };
 
   const handleTaskSelect = async (task: typeof tasks[0]) => {
+    console.log('Selecting task:', task.id, 'Current comments:', task.comments);
     setSelectedTask(task);
-    // Fetch comments when task is selected
-    if (!task.comments) {
+    
+    // Fetch comments if not already loaded
+    if (!task.comments || task.comments.length === 0) {
       try {
+        console.log('Fetching comments for task:', task.id);
         await fetchTaskComments(task.id);
       } catch (error) {
         console.error('Error fetching comments:', error);
@@ -411,14 +429,14 @@ export default function Tasks() {
     // Initialize with sample activities for demo
     setActivities([
       {
-        id: '1',
+        id: crypto.randomUUID(),
         action: 'created',
         details: 'Task created',
         timestamp: task.created_at,
         user: 'System'
       },
       {
-        id: '2',
+        id: crypto.randomUUID(),
         action: 'assigned',
         details: 'Task assigned',
         field: 'assigned_to',
@@ -1101,6 +1119,10 @@ export default function Tasks() {
                 <div>
                   <Label className="text-sm font-medium">Comments</Label>
                   <div className="mt-2 space-y-2">
+                    {(() => {
+                      console.log('Rendering comments for task:', selectedTask.id, 'Comments:', selectedTask.comments);
+                      return null;
+                    })()}
                     {selectedTask.comments && selectedTask.comments.length > 0 ? (
                       selectedTask.comments.map((comment) => (
                         <div key={comment.id} className="p-3 bg-muted rounded-lg">
