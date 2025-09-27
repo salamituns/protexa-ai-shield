@@ -2,6 +2,83 @@
 @tailwind components;
 @tailwind utilities;
 
+/* React Calendar Custom Styles */
+.react-calendar-wrapper .react-calendar {
+  width: 100%;
+  border: none;
+  font-family: inherit;
+}
+
+.react-calendar-wrapper .react-calendar__navigation {
+  display: none;
+}
+
+.react-calendar-wrapper .react-calendar__month-view__weekdays {
+  text-align: center;
+  font-weight: 600;
+  font-size: 0.875rem;
+  color: #6b7280;
+  margin-bottom: 0.5rem;
+}
+
+.react-calendar-wrapper .react-calendar__month-view__weekdays__weekday {
+  padding: 0.5rem;
+}
+
+.react-calendar-wrapper .react-calendar__month-view__days {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 0.25rem;
+}
+
+.react-calendar-wrapper .react-calendar__tile {
+  height: 2.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.375rem;
+  border: 1px solid transparent;
+  transition: all 0.2s;
+  position: relative;
+  min-height: 2.5rem;
+}
+
+.react-calendar-wrapper .react-calendar__tile abbr {
+  text-decoration: none;
+  font-weight: inherit;
+}
+
+.react-calendar-wrapper .react-calendar__tile:hover {
+  background-color: #f3f4f6;
+}
+
+.react-calendar-wrapper .react-calendar__tile--active {
+  background-color: #3b82f6;
+  color: white;
+}
+
+.react-calendar-wrapper .react-calendar__tile--now {
+  background-color: #dbeafe;
+  color: #1d4ed8;
+  font-weight: 600;
+}
+
+.react-calendar-wrapper .react-calendar__tile--neighboringMonth {
+  color: #9ca3af;
+}
+
+.react-calendar-wrapper .react-calendar__month-view__days__day {
+  color: inherit;
+}
+
+.react-calendar-wrapper .react-calendar__month-view__days__day--weekend {
+  color: #dc2626;
+}
+
+.react-calendar-wrapper .react-calendar__month-view__days__day--neighboringMonth {
+  color: #9ca3af;
+}
+
 /* Protexa HIPAA Compliance Platform Design System
 Primary: Blue (#2E5AAC) - Trust & Professionalism
 Secondary: Teal (#009688) - Healthcare & Growth  

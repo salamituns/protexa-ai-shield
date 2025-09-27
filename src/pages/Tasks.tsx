@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { useTasks, Task } from "@/hooks/useTasks";
 import { useUsers, UserProfile } from "@/hooks/useUsers";
 import { useAuth } from "@/hooks/useAuth";
+import { CalendarView } from "@/components/CalendarView";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
   CalendarIcon, 
@@ -764,19 +765,10 @@ export default function Tasks() {
           </CardContent>
         </Card>
       ) : (
-        <Card>
-          <CardHeader>
-            <CardTitle>Calendar View</CardTitle>
-            <CardDescription>Tasks plotted by due date</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <div className="text-center py-12">
-              <CalendarViewIcon className="h-16 w-16 text-muted-foreground mx-auto mb-4" />
-              <h3 className="text-lg font-medium">Calendar View</h3>
-              <p className="text-muted-foreground">Calendar integration coming soon</p>
-            </div>
-          </CardContent>
-        </Card>
+        <CalendarView
+          tasks={filteredTasks}
+          onTaskSelect={handleTaskSelect}
+        />
       )}
 
       {/* Task Detail Sheet */}
