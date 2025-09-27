@@ -15,11 +15,17 @@ interface AIRequest {
   data: any;
 }
 
-// Document classification and tagging
+// Document classification and tagging with HIPAA section mapping
 async function classifyDocument(content: string, filename: string): Promise<{
   category: string;
   tags: string[];
   summary: string;
+  hipaaSections: Array<{
+    section: string;
+    confidence: number;
+    relevance: string;
+    requirements: string[];
+  }>;
 }> {
   const response = await fetch('https://api.openai.com/v1/chat/completions', {
     method: 'POST',
@@ -32,15 +38,56 @@ async function classifyDocument(content: string, filename: string): Promise<{
       messages: [
         {
           role: 'system',
-          content: `You are a HIPAA compliance expert. Analyze documents and classify them into categories with relevant tags. 
-          
+          content: `You are a HIPAA compliance expert. Analyze documents and classify them into categories with relevant tags and map them to specific HIPAA sections.
+
           Categories: Policy, Procedure, Training, BAA (Business Associate Agreement), Risk Assessment, Audit Log, Technical Safeguard, Administrative Safeguard, Physical Safeguard, Incident Response, Other
+          
+          HIPAA Sections to consider:
+          Administrative Safeguards:
+          - §164.308(a)(1) - Assigned Security Responsibility
+          - §164.308(a)(2) - Workforce Security
+          - §164.308(a)(3) - Information Access Management
+          - §164.308(a)(4) - Security Awareness and Training
+          - §164.308(a)(5) - Security Incident Procedures
+          - §164.308(a)(6) - Contingency Plan
+          - §164.308(a)(7) - Evaluation
+          - §164.308(a)(8) - Business Associate Contracts
+          
+          Physical Safeguards:
+          - §164.310(a)(1) - Facility Access Controls
+          - §164.310(a)(2) - Workstation Use
+          - §164.310(a)(2)(i) - Workstation Security
+          - §164.310(b) - Device and Media Controls
+          - §164.310(c) - Disposal
+          - §164.310(d) - Media Reuse
+          
+          Technical Safeguards:
+          - §164.312(a)(1) - Access Control
+          - §164.312(a)(2)(i) - Unique User Identification
+          - §164.312(a)(2)(ii) - Emergency Access Procedure
+          - §164.312(a)(2)(iii) - Automatic Logoff
+          - §164.312(a)(2)(iv) - Encryption and Decryption
+          - §164.312(b) - Audit Controls
+          - §164.312(c)(1) - Integrity
+          - §164.312(c)(2) - Person or Entity Authentication
+          - §164.312(d) - Transmission Security
+          - §164.312(e)(1) - Transmission Security
+          - §164.312(e)(2)(i) - Integrity Controls
+          - §164.312(e)(2)(ii) - Encryption
           
           Return JSON format:
           {
             "category": "category_name",
             "tags": ["tag1", "tag2", "tag3"],
-            "summary": "2-3 sentence summary of key compliance points"
+            "summary": "2-3 sentence summary of key compliance points",
+            "hipaaSections": [
+              {
+                "section": "§164.308(a)(1) - Assigned Security Responsibility",
+                "confidence": 0.85,
+                "relevance": "High - Document establishes security officer responsibilities",
+                "requirements": ["Designated security officer", "Written policies", "Regular reviews"]
+              }
+            ]
           }`
         },
         {
@@ -49,7 +96,7 @@ async function classifyDocument(content: string, filename: string): Promise<{
         }
       ],
       temperature: 0.3,
-      max_tokens: 500
+      max_tokens: 800
     }),
   });
 
@@ -60,7 +107,8 @@ async function classifyDocument(content: string, filename: string): Promise<{
     return {
       category: 'Other',
       tags: ['document'],
-      summary: 'Document uploaded for compliance review.'
+      summary: 'Document uploaded for compliance review.',
+      hipaaSections: []
     };
   }
 }

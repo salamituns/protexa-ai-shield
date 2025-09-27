@@ -6,6 +6,12 @@ export interface AIClassificationResult {
   category: string;
   tags: string[];
   summary: string;
+  hipaaSections: Array<{
+    section: string;
+    confidence: number;
+    relevance: string;
+    requirements: string[];
+  }>;
 }
 
 export interface AIGapAnalysisResult {

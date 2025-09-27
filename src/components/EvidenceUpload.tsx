@@ -10,6 +10,7 @@ import { useToast } from "@/components/ui/use-toast";
 import { useEvidence } from "@/hooks/useEvidence";
 import { useAIService } from "@/hooks/useAIService";
 import { useOCR } from "@/hooks/useOCR";
+import { HIPAASectionMapping } from "./HIPAASectionMapping";
 import { supabase } from "@/integrations/supabase/client";
 import { Upload, X, FileText, Sparkles, Loader2, Eye, EyeOff } from "lucide-react";
 
@@ -53,6 +54,12 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
     category: string;
     tags: string[];
     summary: string;
+    hipaaSections: Array<{
+      section: string;
+      confidence: number;
+      relevance: string;
+      requirements: string[];
+    }>;
   } | null>(null);
   const [extractedText, setExtractedText] = useState<string>("");
   const [showExtractedText, setShowExtractedText] = useState(false);
@@ -72,15 +79,39 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
     "Policy", "Encryption", "Authentication", "Compliance", "Risk"
   ];
 
+  // Enhanced HIPAA sections with full coverage
   const hipaasSections = [
+    // Administrative Safeguards
     "§164.308(a)(1) - Assigned Security Responsibility",
-    "§164.308(a)(5) - Assigned Security Responsibility", 
+    "§164.308(a)(2) - Workforce Security",
+    "§164.308(a)(3) - Information Access Management",
+    "§164.308(a)(4) - Security Awareness and Training",
+    "§164.308(a)(5) - Security Incident Procedures",
+    "§164.308(a)(6) - Contingency Plan",
+    "§164.308(a)(7) - Evaluation",
+    "§164.308(a)(8) - Business Associate Contracts",
+    
+    // Physical Safeguards
     "§164.310(a)(1) - Facility Access Controls",
+    "§164.310(a)(2) - Workstation Use",
+    "§164.310(a)(2)(i) - Workstation Security",
+    "§164.310(b) - Device and Media Controls",
+    "§164.310(c) - Disposal",
+    "§164.310(d) - Media Reuse",
+    
+    // Technical Safeguards
     "§164.312(a)(1) - Access Control",
     "§164.312(a)(2)(i) - Unique User Identification",
+    "§164.312(a)(2)(ii) - Emergency Access Procedure",
+    "§164.312(a)(2)(iii) - Automatic Logoff",
+    "§164.312(a)(2)(iv) - Encryption and Decryption",
     "§164.312(b) - Audit Controls",
     "§164.312(c)(1) - Integrity",
-    "§164.312(e)(1) - Transmission Security"
+    "§164.312(c)(2) - Person or Entity Authentication",
+    "§164.312(d) - Transmission Security",
+    "§164.312(e)(1) - Transmission Security",
+    "§164.312(e)(2)(i) - Integrity Controls",
+    "§164.312(e)(2)(ii) - Encryption"
   ];
 
   const handleDrag = useCallback((e: React.DragEvent) => {
@@ -551,6 +582,18 @@ export const EvidenceUpload = ({ onSuccess, onUploadComplete }: EvidenceUploadPr
               ))}
             </div>
           </div>
+
+          {/* AI HIPAA Section Mapping */}
+          {aiSuggestions && aiSuggestions.hipaaSections && aiSuggestions.hipaaSections.length > 0 && (
+            <div className="space-y-2">
+              <HIPAASectionMapping 
+                sections={aiSuggestions.hipaaSections}
+                onSectionSelect={(section) => setMetadata(prev => ({ ...prev, hipaaSection: section }))}
+                onRefresh={handleAIAnalysis}
+                loading={aiLoading}
+              />
+            </div>
+          )}
 
           <div className="space-y-2">
             <Label htmlFor="notes">Notes (Optional)</Label>
