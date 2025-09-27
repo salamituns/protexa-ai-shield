@@ -21,6 +21,12 @@ import { useAuth } from "@/hooks/useAuth";
 import { CalendarView } from "@/components/CalendarView";
 import { SimpleCalendar } from "@/components/SimpleCalendar";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PriorityScoring } from "@/components/PriorityScoring";
+import { TaskEnhancement } from "@/components/TaskEnhancement";
+import { AITaskAssignment } from "@/components/AITaskAssignment";
+import { usePriorityScoring } from "@/hooks/usePriorityScoring";
+import { useTaskEnhancement } from "@/hooks/useTaskEnhancement";
+import { useTaskAssignment } from "@/hooks/useTaskAssignment";
 import { 
   CalendarIcon, 
   Download, 
@@ -47,7 +53,8 @@ import {
   Upload,
   Trash2,
   MessageSquare,
-  X
+  X,
+  Brain
 } from "lucide-react";
 import { format } from "date-fns";
 import { cn } from "@/lib/utils";
@@ -92,6 +99,9 @@ export default function Tasks() {
   } = useTasks();
   const { users } = useUsers();
   const { profile } = useAuth();
+  const { calculateTaskPriority } = usePriorityScoring();
+  const { enhanceTask } = useTaskEnhancement();
+  const { analyzeTaskAssignments } = useTaskAssignment();
   const [viewMode, setViewMode] = useState<'list' | 'calendar'>('list');
   const [searchTerm, setSearchTerm] = useState('');
   const [filterPriority, setFilterPriority] = useState<string>('all');
@@ -121,6 +131,12 @@ export default function Tasks() {
   
   // Activity tracking state
   const [activities, setActivities] = useState<any[]>([]);
+  
+  // AI features state
+  const [showAIFeatures, setShowAIFeatures] = useState(false);
+  const [aiPriorityResult, setAiPriorityResult] = useState<any>(null);
+  const [aiEnhancementResult, setAiEnhancementResult] = useState<any>(null);
+  const [aiAssignmentSuggestions, setAiAssignmentSuggestions] = useState<any[]>([]);
 
   // Sync selectedTask with updated tasks array
   useEffect(() => {
@@ -388,6 +404,30 @@ export default function Tasks() {
       user: profile?.full_name || profile?.user_id || 'Current User'
     };
     setActivities(prev => [activity, ...prev]);
+  };
+
+  // AI feature handlers
+  const handleAIPriorityAccepted = (priorityResult: any) => {
+    setNewTask(prev => ({
+      ...prev,
+      priority: priorityResult.priority
+    }));
+    setAiPriorityResult(priorityResult);
+  };
+
+  const handleAIEnhancementAccepted = (enhancementResult: any) => {
+    setNewTask(prev => ({
+      ...prev,
+      description: enhancementResult.enhancedDescription
+    }));
+    setAiEnhancementResult(enhancementResult);
+  };
+
+  const handleAIAssignmentAccepted = (assignment: any) => {
+    setNewTask(prev => ({
+      ...prev,
+      assigned_to: assignment.userId
+    }));
   };
 
   const getActivityIcon = (action: string) => {
@@ -664,6 +704,66 @@ export default function Tasks() {
                     </Select>
                   </div>
                 </div>
+
+                {/* AI Features Toggle */}
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label className="text-base font-medium">AI-Powered Features</Label>
+                    <p className="text-sm text-muted-foreground">
+                      Get AI suggestions for priority, assignment, and task enhancement
+                    </p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setShowAIFeatures(!showAIFeatures)}
+                    className="gap-2"
+                  >
+                    <Brain className="h-4 w-4" />
+                    {showAIFeatures ? 'Hide AI' : 'Show AI'}
+                  </Button>
+                </div>
+
+                {/* AI Features */}
+                {showAIFeatures && (
+                  <div className="space-y-4 border-t pt-4">
+                    {/* Priority Scoring */}
+                    <PriorityScoring
+                      taskData={{
+                        title: newTask.title,
+                        description: newTask.description,
+                        module: 'general',
+                        dueDate: newTask.due_date,
+                        priority: newTask.priority
+                      }}
+                      onPriorityAccepted={handleAIPriorityAccepted}
+                    />
+
+                    {/* Task Enhancement */}
+                    <TaskEnhancement
+                      taskData={{
+                        title: newTask.title,
+                        description: newTask.description,
+                        module: 'general',
+                        priority: newTask.priority
+                      }}
+                      onEnhancementAccepted={handleAIEnhancementAccepted}
+                    />
+
+                    {/* AI Task Assignment */}
+                    <AITaskAssignment
+                      taskData={{
+                        title: newTask.title,
+                        description: newTask.description,
+                        module: 'general',
+                        priority: newTask.priority,
+                        dueDate: newTask.due_date
+                      }}
+                      onAssignmentAccepted={handleAIAssignmentAccepted}
+                    />
+                  </div>
+                )}
               </div>
               <DialogFooter>
                 <Button variant="outline" onClick={() => setIsCreateTaskOpen(false)}>
