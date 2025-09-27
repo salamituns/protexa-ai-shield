@@ -39,8 +39,38 @@ const priorityConfig = {
 export function CalendarView({ tasks, onTaskSelect }: CalendarViewProps) {
   const [selectedDate, setSelectedDate] = useState<Date>(new Date());
   const [currentMonth, setCurrentMonth] = useState<Date>(new Date());
+  const [error, setError] = useState<string | null>(null);
 
   // Error boundary for calendar rendering
+  if (error) {
+    return (
+      <div className="space-y-6">
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold">Calendar View</h3>
+            <p className="text-sm text-muted-foreground">Tasks plotted by due date</p>
+          </div>
+        </div>
+        <Card>
+          <CardContent className="p-6">
+            <div className="text-center py-8 text-muted-foreground">
+              <CalendarIcon className="h-12 w-12 mx-auto mb-3 opacity-50" />
+              <p className="text-sm">Error loading calendar: {error}</p>
+              <Button 
+                variant="outline" 
+                size="sm" 
+                onClick={() => setError(null)}
+                className="mt-2"
+              >
+                Try Again
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      </div>
+    );
+  }
+
   if (!tasks || !Array.isArray(tasks)) {
     return (
       <div className="space-y-6">
@@ -132,38 +162,42 @@ export function CalendarView({ tasks, onTaskSelect }: CalendarViewProps) {
   };
 
 
-  return (
-    <div className="space-y-6">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h3 className="text-lg font-semibold">Calendar View</h3>
-          <p className="text-sm text-muted-foreground">Tasks plotted by due date</p>
+  try {
+    return (
+      <div className="space-y-6">
+        {/* Header */}
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="text-lg font-semibold">Calendar View</h3>
+            <p className="text-sm text-muted-foreground">Tasks plotted by due date</p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigateMonth('prev')}
+            >
+              <ChevronLeft className="h-4 w-4" />
+            </Button>
+            <div className="px-3 py-1 text-sm font-medium">
+              {currentMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => navigateMonth('next')}
+            >
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={goToToday}
+            >
+              Today
+            </Button>
+          </div>
         </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigateMonth('prev')}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={goToToday}
-          >
-            Today
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => navigateMonth('next')}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Calendar */}
@@ -177,17 +211,17 @@ export function CalendarView({ tasks, onTaskSelect }: CalendarViewProps) {
                   tileContent={tileContent}
                   className="w-full border-0"
                   activeStartDate={currentMonth}
-                  onActiveStartDateChange={({ activeStartDate }) => setCurrentMonth(activeStartDate)}
-                  showNeighboringMonth={true}
+                  onActiveStartDateChange={({ activeStartDate }) => {
+                    if (activeStartDate) {
+                      setCurrentMonth(activeStartDate);
+                    }
+                  }}
+                  showNeighboringMonth={false}
                   next2Label={null}
                   prev2Label={null}
-                  navigationLabel={({ date, view }) => {
-                    const monthNames = [
-                      'January', 'February', 'March', 'April', 'May', 'June',
-                      'July', 'August', 'September', 'October', 'November', 'December'
-                    ];
-                    return `${monthNames[date.getMonth()]} ${date.getFullYear()}`;
-                  }}
+                  nextLabel={null}
+                  prevLabel={null}
+                  navigationLabel={() => null}
                 />
               </div>
             </CardContent>
@@ -307,5 +341,10 @@ export function CalendarView({ tasks, onTaskSelect }: CalendarViewProps) {
       </div>
 
     </div>
-  );
+    );
+  } catch (err) {
+    console.error('Calendar rendering error:', err);
+    setError(err instanceof Error ? err.message : 'Unknown error');
+    return null;
+  }
 }

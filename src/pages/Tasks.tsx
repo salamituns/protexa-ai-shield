@@ -19,6 +19,7 @@ import { useTasks, Task } from "@/hooks/useTasks";
 import { useUsers, UserProfile } from "@/hooks/useUsers";
 import { useAuth } from "@/hooks/useAuth";
 import { CalendarView } from "@/components/CalendarView";
+import { SimpleCalendar } from "@/components/SimpleCalendar";
 import { Skeleton } from "@/components/ui/skeleton";
 import { 
   CalendarIcon, 
@@ -765,7 +766,7 @@ export default function Tasks() {
           </CardContent>
         </Card>
       ) : (
-        <CalendarView
+        <SimpleCalendar
           tasks={filteredTasks}
           onTaskSelect={handleTaskSelect}
         />
