@@ -11,7 +11,7 @@ const corsHeaders = {
 const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
 
 interface AIRequest {
-  type: 'document_classification' | 'document_summary' | 'gap_analysis' | 'executive_summary' | 'dashboard_snapshot' | 'task_generation';
+  type: 'document_classification' | 'document_summary' | 'gap_analysis' | 'executive_summary' | 'dashboard_snapshot' | 'task_generation' | 'report_generation' | 'smart_suggestion';
   data: any;
 }
 
@@ -499,6 +499,14 @@ serve(async (req) => {
       
       case 'task_generation':
         result = await generateTasksFromGaps(data.gaps);
+        break;
+      
+      case 'report_generation':
+        result = await generateReport(data.reportType, data.reportData, data.assessmentData, data.evidenceData);
+        break;
+      
+      case 'smart_suggestion':
+        result = await generateSmartSuggestion(data.question, data.questionId, data.pastAnswers, data.evidence);
         break;
       
       default:

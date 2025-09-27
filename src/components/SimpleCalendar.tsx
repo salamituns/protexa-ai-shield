@@ -12,7 +12,11 @@ interface Task {
   due_date?: string;
   status: 'pending' | 'in_progress' | 'completed' | 'overdue';
   priority: 'low' | 'medium' | 'high' | 'critical';
-  module: string;
+  created_at: string;
+  updated_at: string;
+  assigned_to?: string;
+  created_by?: string;
+  completed_at?: string;
 }
 
 interface SimpleCalendarProps {
@@ -252,7 +256,7 @@ export function SimpleCalendar({ tasks, onTaskSelect }: SimpleCalendarProps) {
                         )}
                         <div className="flex items-center justify-between">
                           <span className="text-xs text-muted-foreground">
-                            {task.module}
+                            Task
                           </span>
                           <span className={cn(
                             "text-xs font-medium px-2 py-1 rounded-full",
