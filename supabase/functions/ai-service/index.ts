@@ -11,7 +11,7 @@ const corsHeaders = {
 const openAIApiKey = Deno.env.get('OPENAI_API_KEY');
 
 interface AIRequest {
-  type: 'document_classification' | 'document_summary' | 'gap_analysis' | 'executive_summary' | 'dashboard_snapshot' | 'task_generation' | 'report_generation' | 'smart_suggestion';
+  type: 'document_classification' | 'document_summary' | 'gap_analysis' | 'executive_summary' | 'dashboard_snapshot' | 'task_generation' | 'report_generation' | 'smart_suggestion' | 'anomaly_detection' | 'trend_analysis';
   data: any;
 }
 
@@ -452,6 +452,223 @@ async function generateSmartSuggestion(question: string, questionId: string, pas
   }
 }
 
+// Anomaly detection for unusual activities
+async function detectAnomalies(activityData: any): Promise<{
+  summary: {
+    totalAnomalies: number;
+    criticalCount: number;
+    highCount: number;
+    mediumCount: number;
+    lowCount: number;
+  };
+  anomalies: Array<{
+    type: string;
+    severity: 'critical' | 'high' | 'medium' | 'low';
+    description: string;
+    confidence: number;
+    detectedAt: string;
+    recommendations: string[];
+    affectedUsers: string[];
+    dataPoints?: any;
+  }>;
+  baseline: {
+    avgUploadsPerDay: number;
+    avgAssessmentScore: number;
+    avgTaskCompletionRate: number;
+    avgAccessPerDay: number;
+  };
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a HIPAA compliance monitoring expert. Analyze activity data to detect anomalies and unusual patterns.
+          
+          Look for:
+          - Unusual upload spikes or drops
+          - Assessment score anomalies
+          - Task completion bottlenecks
+          - Access pattern irregularities
+          - Compliance risk indicators
+          
+          Return JSON format:
+          {
+            "summary": {
+              "totalAnomalies": number,
+              "criticalCount": number,
+              "highCount": number,
+              "mediumCount": number,
+              "lowCount": number
+            },
+            "anomalies": [
+              {
+                "type": "upload_spike|assessment_drop|task_bottleneck|access_anomaly|compliance_risk",
+                "severity": "critical|high|medium|low",
+                "description": "Brief description of the anomaly",
+                "confidence": 0.0-1.0,
+                "detectedAt": "ISO timestamp",
+                "recommendations": ["action1", "action2"],
+                "affectedUsers": ["user1", "user2"],
+                "dataPoints": {}
+              }
+            ],
+            "baseline": {
+              "avgUploadsPerDay": number,
+              "avgAssessmentScore": number,
+              "avgTaskCompletionRate": number,
+              "avgAccessPerDay": number
+            }
+          }`
+        },
+        {
+          role: 'user',
+          content: `Analyze this activity data for anomalies:
+          
+          ${JSON.stringify(activityData, null, 2)}
+          
+          Detect unusual patterns and provide detailed analysis.`
+        }
+      ],
+      temperature: 0.2,
+      max_tokens: 1000
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    return JSON.parse(result.choices[0].message.content);
+  } catch {
+    // Fallback response
+    return {
+      summary: {
+        totalAnomalies: 0,
+        criticalCount: 0,
+        highCount: 0,
+        mediumCount: 0,
+        lowCount: 0
+      },
+      anomalies: [],
+      baseline: {
+        avgUploadsPerDay: 5,
+        avgAssessmentScore: 75,
+        avgTaskCompletionRate: 0.8,
+        avgAccessPerDay: 15
+      }
+    };
+  }
+}
+
+// Trend analysis for compliance patterns
+async function analyzeTrends(historicalData: any): Promise<{
+  trends: Array<{
+    type: 'improvement' | 'decline' | 'stability' | 'volatility';
+    category: string;
+    description: string;
+    confidence: number;
+    slope: number;
+    recommendation: string;
+    dataPoints: any[];
+  }>;
+  insights: Array<{
+    title: string;
+    description: string;
+    impact: 'positive' | 'negative' | 'neutral';
+    priority: 'high' | 'medium' | 'low';
+  }>;
+  predictions: Array<{
+    metric: string;
+    currentValue: number;
+    predictedValue: number;
+    confidence: number;
+    timeframe: string;
+  }>;
+}> {
+  const response = await fetch('https://api.openai.com/v1/chat/completions', {
+    method: 'POST',
+    headers: {
+      'Authorization': `Bearer ${openAIApiKey}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      model: 'gpt-4o-mini',
+      messages: [
+        {
+          role: 'system',
+          content: `You are a HIPAA compliance analytics expert. Analyze historical data to identify trends, insights, and predictions.
+          
+          Analyze:
+          - Assessment score trends over time
+          - Task completion patterns
+          - Evidence upload frequency
+          - Compliance improvement areas
+          - Risk factor changes
+          
+          Return JSON format:
+          {
+            "trends": [
+              {
+                "type": "improvement|decline|stability|volatility",
+                "category": "Assessment Scores|Task Completion|Evidence Upload|Compliance",
+                "description": "Trend description",
+                "confidence": 0.0-1.0,
+                "slope": number,
+                "recommendation": "Action to take",
+                "dataPoints": []
+              }
+            ],
+            "insights": [
+              {
+                "title": "Insight title",
+                "description": "Detailed insight",
+                "impact": "positive|negative|neutral",
+                "priority": "high|medium|low"
+              }
+            ],
+            "predictions": [
+              {
+                "metric": "Compliance Score|Task Completion Rate|Evidence Uploads",
+                "currentValue": number,
+                "predictedValue": number,
+                "confidence": 0.0-1.0,
+                "timeframe": "1 month|3 months|6 months"
+              }
+            ]
+          }`
+        },
+        {
+          role: 'user',
+          content: `Analyze this historical compliance data for trends and insights:
+          
+          ${JSON.stringify(historicalData, null, 2)}
+          
+          Provide comprehensive trend analysis and predictions.`
+        }
+      ],
+      temperature: 0.2,
+      max_tokens: 1200
+    }),
+  });
+
+  const result = await response.json();
+  try {
+    return JSON.parse(result.choices[0].message.content);
+  } catch {
+    // Fallback response
+    return {
+      trends: [],
+      insights: [],
+      predictions: []
+    };
+  }
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response(null, { headers: corsHeaders });
@@ -507,6 +724,14 @@ serve(async (req) => {
       
       case 'smart_suggestion':
         result = await generateSmartSuggestion(data.question, data.questionId, data.pastAnswers, data.evidence);
+        break;
+      
+      case 'anomaly_detection':
+        result = await detectAnomalies(data.activityData);
+        break;
+      
+      case 'trend_analysis':
+        result = await analyzeTrends(data.historicalData);
         break;
       
       default:

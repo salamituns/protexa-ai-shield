@@ -62,6 +62,57 @@ export interface AIReportResult {
   };
 }
 
+export interface AIAnomalyDetectionResult {
+  summary: {
+    totalAnomalies: number;
+    criticalCount: number;
+    highCount: number;
+    mediumCount: number;
+    lowCount: number;
+  };
+  anomalies: Array<{
+    type: string;
+    severity: 'critical' | 'high' | 'medium' | 'low';
+    description: string;
+    confidence: number;
+    detectedAt: string;
+    recommendations: string[];
+    affectedUsers: string[];
+    dataPoints?: any;
+  }>;
+  baseline: {
+    avgUploadsPerDay: number;
+    avgAssessmentScore: number;
+    avgTaskCompletionRate: number;
+    avgAccessPerDay: number;
+  };
+}
+
+export interface AITrendAnalysisResult {
+  trends: Array<{
+    type: 'improvement' | 'decline' | 'stability' | 'volatility';
+    category: string;
+    description: string;
+    confidence: number;
+    slope: number;
+    recommendation: string;
+    dataPoints: any[];
+  }>;
+  insights: Array<{
+    title: string;
+    description: string;
+    impact: 'positive' | 'negative' | 'neutral';
+    priority: 'high' | 'medium' | 'low';
+  }>;
+  predictions: Array<{
+    metric: string;
+    currentValue: number;
+    predictedValue: number;
+    confidence: number;
+    timeframe: string;
+  }>;
+}
+
 export const useAIService = () => {
   const [loading, setLoading] = useState(false);
   const { callFunction } = useSupabaseFunction();
@@ -247,6 +298,48 @@ export const useAIService = () => {
     }
   };
 
+  const detectAnomalies = async (activityData: any): Promise<AIAnomalyDetectionResult | null> => {
+    setLoading(true);
+    try {
+      const result = await callFunction('ai-service', 'POST', {
+        type: 'anomaly_detection',
+        data: { activityData }
+      });
+      return result;
+    } catch (error) {
+      console.error('AI Anomaly Detection Error:', error);
+      toast({
+        title: "Anomaly Detection Error",
+        description: error instanceof Error ? error.message : "Failed to detect anomalies",
+        variant: "destructive",
+      });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const analyzeTrends = async (historicalData: any): Promise<AITrendAnalysisResult | null> => {
+    setLoading(true);
+    try {
+      const result = await callFunction('ai-service', 'POST', {
+        type: 'trend_analysis',
+        data: { historicalData }
+      });
+      return result;
+    } catch (error) {
+      console.error('AI Trend Analysis Error:', error);
+      toast({
+        title: "Trend Analysis Error",
+        description: error instanceof Error ? error.message : "Failed to analyze trends",
+        variant: "destructive",
+      });
+      return null;
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return {
     loading,
     classifyDocument,
@@ -256,5 +349,7 @@ export const useAIService = () => {
     generateTasksFromGaps,
     generateSmartSuggestion,
     generateReport,
+    detectAnomalies,
+    analyzeTrends,
   };
 };
