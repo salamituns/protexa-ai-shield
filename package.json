@@ -4,11 +4,14 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node switch-to-app.js && vite",
+    "dev:marketing": "node switch-to-marketing.js && vite --config vite.marketing.config.ts",
     "build": "vite build",
+    "build:marketing": "vite build --config vite.marketing.config.ts",
     "build:dev": "vite build --mode development",
     "lint": "eslint .",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "preview:marketing": "vite preview --config vite.marketing.config.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^3.10.0",

@@ -8,6 +8,10 @@ export default defineConfig(({ mode }) => ({
   server: {
     host: "::",
     port: 8080,
+    open: '/',
+    fs: {
+      allow: ['..']
+    }
   },
   plugins: [
     react(),
@@ -18,5 +22,15 @@ export default defineConfig(({ mode }) => ({
     alias: {
       "@": path.resolve(__dirname, "./src"),
     },
+  },
+  build: {
+    rollupOptions: {
+      input: {
+        main: path.resolve(__dirname, 'index.app.html'),
+      },
+    },
+  },
+  define: {
+    __APP_MODE__: true,
   },
 }));

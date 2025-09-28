@@ -142,15 +142,15 @@ const MarketingPricing = () => {
               <span className="text-xl font-bold text-gray-900">Protexa AI Shield</span>
             </div>
             <div className="hidden md:flex items-center space-x-8">
-              <a href="/marketing" className="text-gray-600 hover:text-gray-900 transition-colors">Home</a>
-              <a href="/marketing/features" className="text-gray-600 hover:text-gray-900 transition-colors">Features</a>
-              <a href="/marketing/pricing" className="text-blue-600 font-medium">Pricing</a>
-              <a href="/marketing/about" className="text-gray-600 hover:text-gray-900 transition-colors">About</a>
-              <a href="/marketing/contact" className="text-gray-600 hover:text-gray-900 transition-colors">Contact</a>
+              <a href="/" className="text-gray-600 hover:text-gray-900 transition-colors">Home</a>
+              <a href="/features" className="text-gray-600 hover:text-gray-900 transition-colors">Features</a>
+              <a href="/pricing" className="text-blue-600 font-medium">Pricing</a>
+              <a href="/about" className="text-gray-600 hover:text-gray-900 transition-colors">About</a>
+              <a href="/contact" className="text-gray-600 hover:text-gray-900 transition-colors">Contact</a>
             </div>
             <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm" onClick={() => window.location.href = '/auth'}>Sign In</Button>
-              <Button size="sm" onClick={() => window.location.href = '/marketing/contact'}>Request Demo</Button>
+              <Button variant="ghost" size="sm" onClick={() => window.location.href = 'https://app.protexa.io/auth'}>Sign In</Button>
+              <Button size="sm" onClick={() => window.location.href = '/contact'}>Request Demo</Button>
             </div>
           </div>
         </div>
@@ -279,11 +279,11 @@ const MarketingPricing = () => {
                           className="w-full"
                           onClick={() => {
                             if (plan.name === "Starter") {
-                              window.location.href = '/auth?mode=signup';
+                              window.location.href = 'https://app.protexa.io/auth?mode=signup';
                             } else if (plan.name === "Pro") {
-                              window.location.href = '/auth?mode=signup&plan=pro';
+                              window.location.href = 'https://app.protexa.io/auth?mode=signup&plan=pro';
                             } else {
-                              window.location.href = '/marketing/contact';
+                              window.location.href = '/contact';
                             }
                           }}
                         >
@@ -499,11 +499,11 @@ const MarketingPricing = () => {
             to streamline their compliance processes.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" variant="secondary" className="text-lg px-8 py-6" onClick={() => window.location.href = '/auth?mode=signup'}>
+            <Button size="lg" variant="secondary" className="text-lg px-8 py-6" onClick={() => window.location.href = 'https://app.protexa.io/auth?mode=signup'}>
               Start Free Trial
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
-            <Button size="lg" variant="outline" className="text-lg px-8 py-6 text-white border-white hover:bg-white hover:text-blue-600" onClick={() => window.location.href = '/marketing/contact'}>
+            <Button size="lg" variant="outline" className="text-lg px-8 py-6 text-white border-white hover:bg-white hover:text-blue-600" onClick={() => window.location.href = '/contact'}>
               <Phone className="mr-2 h-5 w-5" />
               Contact Sales
             </Button>
@@ -531,7 +531,7 @@ const MarketingPricing = () => {
             <div>
               <h3 className="font-semibold mb-4">Product</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="/marketing/features" className="hover:text-white transition-colors">Features</a></li>
+                <li><a href="/features" className="hover:text-white transition-colors">Features</a></li>
                 <li><a href="#pricing" className="hover:text-white transition-colors">Pricing</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Security</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Integrations</a></li>
@@ -540,9 +540,9 @@ const MarketingPricing = () => {
             <div>
               <h3 className="font-semibold mb-4">Company</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="/marketing/about" className="hover:text-white transition-colors">About</a></li>
+                <li><a href="/about" className="hover:text-white transition-colors">About</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Blog</a></li>
-                <li><a href="/marketing/contact" className="hover:text-white transition-colors">Contact</a></li>
+                <li><a href="/contact" className="hover:text-white transition-colors">Contact</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Careers</a></li>
               </ul>
             </div>
