@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -129,22 +130,60 @@ const MarketingAbout = () => {
       </nav>
 
       {/* Hero Section */}
-      <section className="py-20 bg-gradient-to-b from-blue-50 to-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 bg-gradient-to-b from-blue-50 to-white relative overflow-hidden">
+        {/* Animated background gradient */}
+        <motion.div 
+          className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-purple-50 -z-10"
+          animate={{
+            background: [
+              "linear-gradient(135deg, #f0f9ff 0%, #ffffff 50%, #faf5ff 100%)",
+              "linear-gradient(135deg, #faf5ff 0%, #ffffff 50%, #f0f9ff 100%)",
+              "linear-gradient(135deg, #f0f9ff 0%, #ffffff 50%, #faf5ff 100%)"
+            ]
+          }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        />
+        
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center">
-            <Badge variant="secondary" className="mb-6">
-              <Heart className="h-4 w-4 mr-2" />
-              Our Story
-            </Badge>
-            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+            >
+              <Badge variant="secondary" className="mb-6">
+                <Heart className="h-4 w-4 mr-2" />
+                Our Story
+              </Badge>
+            </motion.div>
+            
+            <motion.h1 
+              className="text-4xl md:text-6xl font-bold text-gray-900 mb-6"
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.2, ease: "easeOut" }}
+            >
               Why We Built{" "}
-              <span className="text-blue-600">Protexa AI Shield</span>
-            </h1>
-            <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
+              <motion.span 
+                className="text-blue-600"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.8, delay: 0.8, ease: "easeOut" }}
+              >
+                Protexa AI Shield
+              </motion.span>
+            </motion.h1>
+            
+            <motion.p 
+              className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
+            >
               We've seen compliance teams struggle with endless spreadsheets, manual reports, 
               and confusing audit prep. Our mission is to give organizations an AI-powered 
               compliance copilot—fast, accurate, and built with HIPAA privacy at its core.
-            </p>
+            </motion.p>
           </div>
         </div>
       </section>
@@ -221,7 +260,13 @@ const MarketingAbout = () => {
       {/* Values Section */}
       <section className="py-20 bg-gray-50">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
+          <motion.div 
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+          >
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
               Our Values
             </h2>
@@ -229,23 +274,43 @@ const MarketingAbout = () => {
               These core values guide everything we do, from product development 
               to customer support.
             </p>
-          </div>
+          </motion.div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             {values.map((value, index) => {
               const IconComponent = value.icon;
               return (
-                <Card key={index} className="p-6 text-center hover:shadow-lg transition-shadow">
-                  <div className="inline-flex p-3 bg-blue-100 rounded-lg mb-4">
-                    <IconComponent className="h-8 w-8 text-blue-600" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-4">
-                    {value.title}
-                  </h3>
-                  <p className="text-gray-600">
-                    {value.description}
-                  </p>
-                </Card>
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 40 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.6, delay: index * 0.1, ease: "easeOut" }}
+                >
+                  <motion.div
+                    whileHover={{ 
+                      scale: 1.05,
+                      boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)"
+                    }}
+                    transition={{ type: "spring", stiffness: 300 }}
+                  >
+                    <Card className="p-6 text-center h-full">
+                      <motion.div 
+                        className="inline-flex p-3 bg-blue-100 rounded-lg mb-4"
+                        whileHover={{ rotate: 5 }}
+                        transition={{ type: "spring", stiffness: 300 }}
+                      >
+                        <IconComponent className="h-8 w-8 text-blue-600" />
+                      </motion.div>
+                      <h3 className="text-xl font-semibold text-gray-900 mb-4">
+                        {value.title}
+                      </h3>
+                      <p className="text-gray-600">
+                        {value.description}
+                      </p>
+                    </Card>
+                  </motion.div>
+                </motion.div>
               );
             })}
           </div>
@@ -255,7 +320,13 @@ const MarketingAbout = () => {
       {/* Team Section */}
       <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="text-center mb-16">
+          <motion.div 
+            className="text-center mb-16"
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+          >
             <h2 className="text-3xl md:text-4xl font-bold text-gray-900 mb-6">
               Meet Our Team
             </h2>
@@ -263,24 +334,44 @@ const MarketingAbout = () => {
               Healthcare professionals and technology experts working together 
               to solve real compliance challenges.
             </p>
-          </div>
+          </motion.div>
 
           <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
             {team.map((member, index) => (
-              <Card key={index} className="p-6 text-center">
-                <div className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center">
-                  <Users className="h-12 w-12 text-gray-400" />
-                </div>
-                <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                  {member.name}
-                </h3>
-                <p className="text-blue-600 font-medium mb-4">
-                  {member.role}
-                </p>
-                <p className="text-gray-600 text-sm">
-                  {member.bio}
-                </p>
-              </Card>
+              <motion.div
+                key={index}
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: index * 0.1, ease: "easeOut" }}
+              >
+                <motion.div
+                  whileHover={{ 
+                    scale: 1.05,
+                    boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)"
+                  }}
+                  transition={{ type: "spring", stiffness: 300 }}
+                >
+                  <Card className="p-6 text-center h-full">
+                    <motion.div 
+                      className="w-24 h-24 bg-gray-200 rounded-full mx-auto mb-4 flex items-center justify-center"
+                      whileHover={{ scale: 1.1 }}
+                      transition={{ type: "spring", stiffness: 300 }}
+                    >
+                      <Users className="h-12 w-12 text-gray-400" />
+                    </motion.div>
+                    <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                      {member.name}
+                    </h3>
+                    <p className="text-blue-600 font-medium mb-4">
+                      {member.role}
+                    </p>
+                    <p className="text-gray-600 text-sm">
+                      {member.bio}
+                    </p>
+                  </Card>
+                </motion.div>
+              </motion.div>
             ))}
           </div>
         </div>

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -154,21 +155,59 @@ const MarketingContact = () => {
       </nav>
 
       {/* Hero Section */}
-      <section className="py-20 bg-gradient-to-b from-blue-50 to-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 bg-gradient-to-b from-blue-50 to-white relative overflow-hidden">
+        {/* Animated background gradient */}
+        <motion.div 
+          className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-purple-50 -z-10"
+          animate={{
+            background: [
+              "linear-gradient(135deg, #f0f9ff 0%, #ffffff 50%, #faf5ff 100%)",
+              "linear-gradient(135deg, #faf5ff 0%, #ffffff 50%, #f0f9ff 100%)",
+              "linear-gradient(135deg, #f0f9ff 0%, #ffffff 50%, #faf5ff 100%)"
+            ]
+          }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        />
+        
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center">
-            <Badge variant="secondary" className="mb-6">
-              <MessageSquare className="h-4 w-4 mr-2" />
-              Get in Touch
-            </Badge>
-            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+            >
+              <Badge variant="secondary" className="mb-6">
+                <MessageSquare className="h-4 w-4 mr-2" />
+                Get in Touch
+              </Badge>
+            </motion.div>
+            
+            <motion.h1 
+              className="text-4xl md:text-6xl font-bold text-gray-900 mb-6"
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.2, ease: "easeOut" }}
+            >
               Let's Talk About Your{" "}
-              <span className="text-blue-600">Compliance Needs</span>
-            </h1>
-            <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
+              <motion.span 
+                className="text-blue-600"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.8, delay: 0.8, ease: "easeOut" }}
+              >
+                Compliance Needs
+              </motion.span>
+            </motion.h1>
+            
+            <motion.p 
+              className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
+            >
               Ready to transform your HIPAA compliance process? We're here to help. 
               Schedule a demo, ask questions, or just say hello.
-            </p>
+            </motion.p>
           </div>
         </div>
       </section>
@@ -180,23 +219,42 @@ const MarketingContact = () => {
             {contactMethods.map((method, index) => {
               const IconComponent = method.icon;
               return (
-                <Card key={index} className="p-6 text-center hover:shadow-lg transition-shadow">
-                  <div className="inline-flex p-3 bg-blue-100 rounded-lg mb-4">
-                    <IconComponent className="h-8 w-8 text-blue-600" />
-                  </div>
-                  <h3 className="text-xl font-semibold text-gray-900 mb-2">
-                    {method.title}
-                  </h3>
-                  <p className="text-gray-600 mb-4">
-                    {method.description}
-                  </p>
-                  <p className="text-blue-600 font-medium mb-4">
-                    {method.contact}
-                  </p>
-                  <Button variant="outline" className="w-full">
-                    {method.action}
-                  </Button>
-                </Card>
+                <motion.div
+                  key={index}
+                  initial={{ opacity: 0, y: 40 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true }}
+                  transition={{ duration: 0.6, delay: index * 0.2, ease: "easeOut" }}
+                >
+                  <motion.div
+                    whileHover={{ scale: 1.05, boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)" }}
+                    transition={{ type: "spring", stiffness: 300 }}
+                  >
+                    <Card className="p-6 text-center h-full">
+                      <motion.div 
+                        className="inline-flex p-3 bg-blue-100 rounded-lg mb-4"
+                        whileHover={{ rotate: 5, scale: 1.1 }}
+                        transition={{ type: "spring", stiffness: 300 }}
+                      >
+                        <IconComponent className="h-8 w-8 text-blue-600" />
+                      </motion.div>
+                      <h3 className="text-xl font-semibold text-gray-900 mb-2">
+                        {method.title}
+                      </h3>
+                      <p className="text-gray-600 mb-4">
+                        {method.description}
+                      </p>
+                      <p className="text-blue-600 font-medium mb-4">
+                        {method.contact}
+                      </p>
+                      <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} transition={{ type: "spring", stiffness: 300 }}>
+                        <Button variant="outline" className="w-full">
+                          {method.action}
+                        </Button>
+                      </motion.div>
+                    </Card>
+                  </motion.div>
+                </motion.div>
               );
             })}
           </div>
@@ -454,23 +512,34 @@ const MarketingContact = () => {
       {/* CTA Section */}
       <section className="py-20 bg-blue-600">
         <div className="max-w-4xl mx-auto text-center px-4 sm:px-6 lg:px-8">
-          <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
-            Ready to get started?
-          </h2>
-          <p className="text-xl text-blue-100 mb-8">
-            Join healthcare organizations already using Protexa AI Shield 
-            to streamline their compliance processes.
-          </p>
-          <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" variant="secondary" className="text-lg px-8 py-6" onClick={() => window.location.href = '/auth?mode=signup'}>
-              Start Free Trial
-              <ArrowRight className="ml-2 h-5 w-5" />
-            </Button>
-            <Button size="lg" variant="outline" className="text-lg px-8 py-6 text-white border-white hover:bg-white hover:text-blue-600" onClick={() => window.location.href = '/marketing/contact'}>
-              <Calendar className="mr-2 h-5 w-5" />
-              Schedule Demo
-            </Button>
-          </div>
+          <motion.div
+            initial={{ opacity: 0, y: 40 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: "easeOut" }}
+          >
+            <h2 className="text-3xl md:text-4xl font-bold text-white mb-6">
+              Ready to get started?
+            </h2>
+            <p className="text-xl text-blue-100 mb-8">
+              Join healthcare organizations already using Protexa AI Shield 
+              to streamline their compliance processes.
+            </p>
+            <div className="flex flex-col sm:flex-row gap-4 justify-center">
+              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} transition={{ type: "spring", stiffness: 300 }}>
+                <Button size="lg" variant="secondary" className="text-lg px-8 py-6" onClick={() => window.location.href = '/auth?mode=signup'}>
+                  Start Free Trial
+                  <ArrowRight className="ml-2 h-5 w-5" />
+                </Button>
+              </motion.div>
+              <motion.div whileHover={{ scale: 1.05 }} whileTap={{ scale: 0.95 }} transition={{ type: "spring", stiffness: 300 }}>
+                <Button size="lg" variant="outline" className="text-lg px-8 py-6 text-white border-white hover:bg-white hover:text-blue-600" onClick={() => window.location.href = '/marketing/contact'}>
+                  <Calendar className="mr-2 h-5 w-5" />
+                  Schedule Demo
+                </Button>
+              </motion.div>
+            </div>
+          </motion.div>
         </div>
       </section>
 

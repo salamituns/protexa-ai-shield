@@ -1,3 +1,4 @@
+import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -152,21 +153,59 @@ const MarketingPricing = () => {
       </nav>
 
       {/* Hero Section */}
-      <section className="py-20 bg-gradient-to-b from-blue-50 to-white">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <section className="py-20 bg-gradient-to-b from-blue-50 to-white overflow-hidden">
+        {/* Animated background gradient */}
+        <motion.div 
+          className="absolute inset-0 bg-gradient-to-br from-blue-50 via-white to-purple-50"
+          animate={{
+            background: [
+              "linear-gradient(135deg, #f0f9ff 0%, #ffffff 50%, #faf5ff 100%)",
+              "linear-gradient(135deg, #faf5ff 0%, #ffffff 50%, #f0f9ff 100%)",
+              "linear-gradient(135deg, #f0f9ff 0%, #ffffff 50%, #faf5ff 100%)"
+            ]
+          }}
+          transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}
+        />
+        
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
           <div className="text-center">
-            <Badge variant="secondary" className="mb-6">
-              <Zap className="h-4 w-4 mr-2" />
-              Simple, Transparent Pricing
-            </Badge>
-            <h1 className="text-4xl md:text-6xl font-bold text-gray-900 mb-6">
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, ease: "easeOut" }}
+            >
+              <Badge variant="secondary" className="mb-6">
+                <Zap className="h-4 w-4 mr-2" />
+                Simple, Transparent Pricing
+              </Badge>
+            </motion.div>
+            
+            <motion.h1 
+              className="text-4xl md:text-6xl font-bold text-gray-900 mb-6"
+              initial={{ opacity: 0, y: 50 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 1, delay: 0.2, ease: "easeOut" }}
+            >
               Choose Your{" "}
-              <span className="text-blue-600">Compliance Plan</span>
-            </h1>
-            <p className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto">
+              <motion.span 
+                className="text-blue-600"
+                initial={{ opacity: 0, scale: 0.8 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.8, delay: 0.8, ease: "easeOut" }}
+              >
+                Compliance Plan
+              </motion.span>
+            </motion.h1>
+            
+            <motion.p 
+              className="text-xl text-gray-600 mb-8 max-w-3xl mx-auto"
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.8, delay: 0.4, ease: "easeOut" }}
+            >
               Start with a free trial, then choose the plan that fits your organization. 
               All plans include our core AI features with no hidden fees.
-            </p>
+            </motion.p>
           </div>
         </div>
       </section>
@@ -175,76 +214,137 @@ const MarketingPricing = () => {
       <section className="py-20">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid md:grid-cols-3 gap-8">
-            {plans.map((plan) => (
-              <Card 
-                key={plan.name} 
-                className={`relative ${getColorClasses(plan.color)} ${plan.popular ? 'scale-105' : ''}`}
+            {plans.map((plan, index) => (
+              <motion.div
+                key={plan.name}
+                initial={{ opacity: 0, y: 40 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                transition={{ duration: 0.6, delay: index * 0.2, ease: "easeOut" }}
               >
-                {plan.popular && (
-                  <div className="absolute -top-4 left-1/2 transform -translate-x-1/2">
-                    <Badge className="bg-blue-600 text-white px-4 py-1">
-                      <Star className="h-3 w-3 mr-1" />
-                      Most Popular
-                    </Badge>
-                  </div>
-                )}
-                
-                <CardHeader className="text-center pb-8">
-                  <CardTitle className="text-2xl font-bold text-gray-900 mb-2">
-                    {plan.name}
-                  </CardTitle>
-                  <p className="text-gray-600 mb-4">{plan.description}</p>
-                  <div className="mb-4">
-                    <span className="text-4xl font-bold text-gray-900">{plan.price}</span>
-                    <span className="text-gray-600 ml-2">{plan.period}</span>
-                  </div>
-                  <Button 
-                    size="lg" 
-                    variant={getButtonVariant(plan.color)}
-                    className="w-full"
-                    onClick={() => {
-                      if (plan.name === "Starter") {
-                        window.location.href = '/auth?mode=signup';
-                      } else if (plan.name === "Pro") {
-                        window.location.href = '/auth?mode=signup&plan=pro';
-                      } else {
-                        window.location.href = '/marketing/contact';
-                      }
-                    }}
+                <motion.div
+                  whileHover={{ 
+                    scale: plan.popular ? 1.05 : 1.02,
+                    boxShadow: "0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)"
+                  }}
+                  transition={{ type: "spring", stiffness: 300 }}
+                >
+                  <Card 
+                    className={`relative ${getColorClasses(plan.color)} ${plan.popular ? 'scale-105' : ''}`}
                   >
-                    {plan.cta}
-                    <ArrowRight className="ml-2 h-4 w-4" />
-                  </Button>
-                </CardHeader>
-
-                <CardContent className="pt-0">
-                  <div className="space-y-4">
-                    <h4 className="font-semibold text-gray-900">What's included:</h4>
-                    <ul className="space-y-3">
-                      {plan.features.map((feature, index) => (
-                        <li key={index} className="flex items-start">
-                          <Check className="h-5 w-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" />
-                          <span className="text-gray-600 text-sm">{feature}</span>
-                        </li>
-                      ))}
-                    </ul>
+                    {plan.popular && (
+                      <motion.div 
+                        className="absolute -top-4 left-1/2 transform -translate-x-1/2"
+                        initial={{ opacity: 0, y: -20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.5, delay: index * 0.2 + 0.3 }}
+                      >
+                        <Badge className="bg-blue-600 text-white px-4 py-1">
+                          <Star className="h-3 w-3 mr-1" />
+                          Most Popular
+                        </Badge>
+                      </motion.div>
+                    )}
                     
-                    {plan.limitations.length > 0 && (
-                      <div className="pt-4 border-t">
-                        <h4 className="font-semibold text-gray-900 mb-3">Limitations:</h4>
-                        <ul className="space-y-2">
-                          {plan.limitations.map((limitation, index) => (
-                            <li key={index} className="flex items-start">
-                              <X className="h-4 w-4 text-gray-400 mr-3 mt-0.5 flex-shrink-0" />
-                              <span className="text-gray-500 text-sm">{limitation}</span>
-                            </li>
+                    <CardHeader className="text-center pb-8">
+                      <motion.div
+                        initial={{ opacity: 0, y: 20 }}
+                        whileInView={{ opacity: 1, y: 0 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.5, delay: index * 0.2 + 0.2 }}
+                      >
+                        <CardTitle className="text-2xl font-bold text-gray-900 mb-2">
+                          {plan.name}
+                        </CardTitle>
+                        <p className="text-gray-600 mb-4">{plan.description}</p>
+                        <div className="mb-4">
+                          <span className="text-4xl font-bold text-gray-900">{plan.price}</span>
+                          <span className="text-gray-600 ml-2">{plan.period}</span>
+                        </div>
+                      </motion.div>
+                      
+                      <motion.div
+                        whileHover={{ scale: 1.05 }}
+                        whileTap={{ scale: 0.95 }}
+                        transition={{ type: "spring", stiffness: 300 }}
+                      >
+                        <Button 
+                          size="lg" 
+                          variant={getButtonVariant(plan.color)}
+                          className="w-full"
+                          onClick={() => {
+                            if (plan.name === "Starter") {
+                              window.location.href = '/auth?mode=signup';
+                            } else if (plan.name === "Pro") {
+                              window.location.href = '/auth?mode=signup&plan=pro';
+                            } else {
+                              window.location.href = '/marketing/contact';
+                            }
+                          }}
+                        >
+                          {plan.cta}
+                          <ArrowRight className="ml-2 h-4 w-4" />
+                        </Button>
+                      </motion.div>
+                    </CardHeader>
+
+                    <CardContent className="pt-0">
+                      <motion.div 
+                        className="space-y-4"
+                        initial={{ opacity: 0 }}
+                        whileInView={{ opacity: 1 }}
+                        viewport={{ once: true }}
+                        transition={{ duration: 0.5, delay: index * 0.2 + 0.4 }}
+                      >
+                        <h4 className="font-semibold text-gray-900">What's included:</h4>
+                        <ul className="space-y-3">
+                          {plan.features.map((feature, featureIndex) => (
+                            <motion.li 
+                              key={featureIndex} 
+                              className="flex items-start"
+                              initial={{ opacity: 0, x: -10 }}
+                              whileInView={{ opacity: 1, x: 0 }}
+                              viewport={{ once: true }}
+                              transition={{ duration: 0.3, delay: index * 0.2 + 0.5 + featureIndex * 0.05 }}
+                            >
+                              <Check className="h-5 w-5 text-green-500 mr-3 mt-0.5 flex-shrink-0" />
+                              <span className="text-gray-600 text-sm">{feature}</span>
+                            </motion.li>
                           ))}
                         </ul>
-                      </div>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
+                        
+                        {plan.limitations.length > 0 && (
+                          <motion.div 
+                            className="pt-4 border-t"
+                            initial={{ opacity: 0 }}
+                            whileInView={{ opacity: 1 }}
+                            viewport={{ once: true }}
+                            transition={{ duration: 0.5, delay: index * 0.2 + 0.6 }}
+                          >
+                            <h4 className="font-semibold text-gray-900 mb-3">Limitations:</h4>
+                            <ul className="space-y-2">
+                              {plan.limitations.map((limitation, limitationIndex) => (
+                                <motion.li 
+                                  key={limitationIndex} 
+                                  className="flex items-start"
+                                  initial={{ opacity: 0, x: -10 }}
+                                  whileInView={{ opacity: 1, x: 0 }}
+                                  viewport={{ once: true }}
+                                  transition={{ duration: 0.3, delay: index * 0.2 + 0.7 + limitationIndex * 0.05 }}
+                                >
+                                  <X className="h-4 w-4 text-gray-400 mr-3 mt-0.5 flex-shrink-0" />
+                                  <span className="text-gray-500 text-sm">{limitation}</span>
+                                </motion.li>
+                              ))}
+                            </ul>
+                          </motion.div>
+                        )}
+                      </motion.div>
+                    </CardContent>
+                  </Card>
+                </motion.div>
+              </motion.div>
             ))}
           </div>
         </div>
