@@ -32,11 +32,11 @@ const App = () => (
         <BrowserRouter>
           <Routes>
             {/* Marketing Routes */}
-            <Route path="/marketing" element={<MarketingHome />} />
-            <Route path="/marketing/features" element={<MarketingFeatures />} />
-            <Route path="/marketing/pricing" element={<MarketingPricing />} />
-            <Route path="/marketing/about" element={<MarketingAbout />} />
-            <Route path="/marketing/contact" element={<MarketingContact />} />
+          <Route path="/marketing" element={<MarketingHome />} />
+          <Route path="/marketing/features" element={<MarketingFeatures />} />
+          <Route path="/marketing/pricing" element={<MarketingPricing />} />
+          <Route path="/marketing/about" element={<MarketingAbout />} />
+          <Route path="/marketing/contact" element={<MarketingContact />} />
             
             {/* App Routes */}
             <Route path="/auth" element={<UserAuth />} />

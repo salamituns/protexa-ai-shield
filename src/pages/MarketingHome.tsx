@@ -2,8 +2,8 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import protexaLogo from "@/assets/protexa-logo.png";
 import { 
-  Shield, 
   Brain, 
   FileText, 
   CheckCircle, 
@@ -12,7 +12,8 @@ import {
   ArrowRight,
   Star,
   Check,
-  Play
+  Play,
+  BarChart3
 } from "lucide-react";
 
 const MarketingHome = () => {
@@ -23,7 +24,11 @@ const MarketingHome = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-2">
-              <Shield className="h-8 w-8 text-blue-600" />
+              <img 
+                src={protexaLogo} 
+                alt="Protexa AI Shield" 
+                className="h-8 w-8"
+              />
               <span className="text-xl font-bold text-gray-900">Protexa AI Shield</span>
             </div>
             <div className="hidden md:flex items-center space-x-8">
@@ -267,7 +272,7 @@ const MarketingHome = () => {
                 features: ["Priority scoring", "Smart assignment", "Natural language tasks"]
               },
               {
-                icon: Shield,
+                icon: BarChart3,
                 color: "bg-indigo-100",
                 iconColor: "text-indigo-600",
                 title: "Dashboard AI",
@@ -470,7 +475,11 @@ const MarketingHome = () => {
           <div className="grid md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center space-x-2 mb-4">
-                <Shield className="h-6 w-6" />
+                <img 
+                  src={protexaLogo} 
+                  alt="Protexa AI Shield" 
+                  className="h-6 w-6"
+                />
                 <span className="text-lg font-bold">Protexa AI Shield</span>
               </div>
               <p className="text-gray-400 text-sm">

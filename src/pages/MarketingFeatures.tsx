@@ -2,8 +2,8 @@ import { motion } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import protexaLogo from "@/assets/protexa-logo.png";
 import { 
-  Shield, 
   Brain, 
   FileText, 
   CheckCircle, 
@@ -159,6 +159,18 @@ const MarketingFeatures = () => {
     return colors[color as keyof typeof colors] || colors.blue;
   };
 
+  const getIntegrationColorClasses = (color: string) => {
+    const colors = {
+      blue: "bg-blue-100 text-blue-600",
+      green: "bg-green-100 text-green-600",
+      purple: "bg-purple-100 text-purple-600",
+      orange: "bg-orange-100 text-orange-600",
+      indigo: "bg-indigo-100 text-indigo-600",
+      red: "bg-red-100 text-red-600"
+    };
+    return colors[color as keyof typeof colors] || colors.blue;
+  };
+
   return (
     <div className="min-h-screen bg-white">
       {/* Navigation */}
@@ -166,7 +178,11 @@ const MarketingFeatures = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-2">
-              <Shield className="h-8 w-8 text-blue-600" />
+              <img 
+                src={protexaLogo} 
+                alt="Protexa AI Shield" 
+                className="h-8 w-8"
+              />
               <span className="text-xl font-bold text-gray-900">Protexa AI Shield</span>
             </div>
             <div className="hidden md:flex items-center space-x-8">
@@ -443,11 +459,11 @@ const MarketingFeatures = () => {
                   >
                     <Card className="p-6 text-center h-full">
                       <motion.div 
-                        className={`p-3 bg-${item.color}-100 rounded-lg w-fit mx-auto mb-4`}
+                        className={`p-3 rounded-lg w-fit mx-auto mb-4 ${getIntegrationColorClasses(item.color)}`}
                         whileHover={{ rotate: 5, scale: 1.1 }}
                         transition={{ type: "spring", stiffness: 300 }}
                       >
-                        <IconComponent className={`h-8 w-8 text-${item.color}-600`} />
+                        <IconComponent className="h-8 w-8" />
                       </motion.div>
                       <h3 className="text-xl font-semibold mb-4">{item.title}</h3>
                       <p className="text-gray-600">{item.description}</p>
@@ -499,7 +515,11 @@ const MarketingFeatures = () => {
           <div className="grid md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center space-x-2 mb-4">
-                <Shield className="h-6 w-6" />
+                <img 
+                  src={protexaLogo} 
+                  alt="Protexa AI Shield" 
+                  className="h-6 w-6"
+                />
                 <span className="text-lg font-bold">Protexa AI Shield</span>
               </div>
               <p className="text-gray-400 text-sm">

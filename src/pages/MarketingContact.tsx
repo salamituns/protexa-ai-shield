@@ -7,8 +7,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
+import protexaLogo from "@/assets/protexa-logo.png";
 import { 
-  Shield, 
   Mail,
   Phone,
   MapPin,
@@ -136,7 +136,11 @@ const MarketingContact = () => {
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="flex justify-between items-center h-16">
             <div className="flex items-center space-x-2">
-              <Shield className="h-8 w-8 text-blue-600" />
+              <img 
+                src={protexaLogo} 
+                alt="Protexa AI Shield" 
+                className="h-8 w-8"
+              />
               <span className="text-xl font-bold text-gray-900">Protexa AI Shield</span>
             </div>
             <div className="hidden md:flex items-center space-x-8">
@@ -549,7 +553,11 @@ const MarketingContact = () => {
           <div className="grid md:grid-cols-4 gap-8">
             <div>
               <div className="flex items-center space-x-2 mb-4">
-                <Shield className="h-6 w-6" />
+                <img 
+                  src={protexaLogo} 
+                  alt="Protexa AI Shield" 
+                  className="h-6 w-6"
+                />
                 <span className="text-lg font-bold">Protexa AI Shield</span>
               </div>
               <p className="text-gray-400 text-sm">
