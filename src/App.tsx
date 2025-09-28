@@ -15,6 +15,11 @@ import Settings from "./pages/Settings";
 import UserAuth from "./pages/UserAuth";
 import UserManagement from "./pages/UserManagement";
 import NotFound from "./pages/NotFound";
+import MarketingHome from "./pages/MarketingHome";
+import MarketingFeatures from "./pages/MarketingFeatures";
+import MarketingPricing from "./pages/MarketingPricing";
+import MarketingAbout from "./pages/MarketingAbout";
+import MarketingContact from "./pages/MarketingContact";
 
 const queryClient = new QueryClient();
 
@@ -26,6 +31,14 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <Routes>
+            {/* Marketing Routes */}
+            <Route path="/marketing" element={<MarketingHome />} />
+            <Route path="/marketing/features" element={<MarketingFeatures />} />
+            <Route path="/marketing/pricing" element={<MarketingPricing />} />
+            <Route path="/marketing/about" element={<MarketingAbout />} />
+            <Route path="/marketing/contact" element={<MarketingContact />} />
+            
+            {/* App Routes */}
             <Route path="/auth" element={<UserAuth />} />
             <Route path="/" element={
               <ProtectedRoute>
