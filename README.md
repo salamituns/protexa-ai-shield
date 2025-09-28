@@ -1,73 +1,205 @@
-# Welcome to your Lovable project
+# Protexa AI Shield
 
-## Project info
+> **AI-powered HIPAA compliance platform that cuts audit prep time in half**
 
-**URL**: https://lovable.dev/projects/da958d97-443c-409f-a587-46760ab5111c
+Protexa AI Shield is a comprehensive healthcare compliance solution designed to streamline HIPAA compliance processes through intelligent automation, risk assessment, and audit-ready reporting. Built for healthcare organizations who value both security and efficiency.
 
-## How can I edit this code?
+## 🌟 Features
 
-There are several ways of editing your application.
+### Core Application
+- **AI-Powered Compliance**: Automated HIPAA compliance assessment and monitoring
+- **Risk Management**: Comprehensive risk identification and mitigation strategies
+- **Audit Preparation**: Streamlined audit preparation with automated documentation
+- **Real-time Monitoring**: Continuous compliance monitoring and alerts
+- **Secure Dashboard**: Role-based access control and secure data handling
 
-**Use Lovable**
+### Marketing Website
+- **Professional Landing Page**: Compelling hero section with clear value proposition
+- **Feature Showcase**: Detailed overview of AI-powered compliance modules
+- **Pricing Plans**: Transparent pricing for Starter, Pro, and Enterprise tiers
+- **About Section**: Company mission, story, and credibility indicators
+- **Contact Forms**: Lead capture and demo scheduling functionality
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/da958d97-443c-409f-a587-46760ab5111c) and start prompting.
+## 🚀 Quick Start
 
-Changes made via Lovable will be committed automatically to this repo.
+### Prerequisites
+- Node.js 18+ ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating))
+- npm or yarn package manager
 
-**Use your preferred IDE**
+### Installation
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+```bash
+# Clone the repository
+git clone https://github.com/your-username/protexa-ai-shield.git
+cd protexa-ai-shield
 
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+# Install dependencies
+npm install
 
-Follow these steps:
-
-```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
-npm run dev
+# Start development servers
 ```
 
-**Edit a file directly in GitHub**
+### Development
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+This project supports dual development environments:
 
-**Use GitHub Codespaces**
+**Main Application (App Dashboard):**
+```bash
+npm run dev
+# Opens: http://localhost:8080/
+# Shows: Main application dashboard with auth, compliance tools, etc.
+```
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+**Marketing Website:**
+```bash
+npm run dev:marketing
+# Opens: http://localhost:3000/
+# Shows: Marketing website with landing page, features, pricing, etc.
+```
 
-## What technologies are used for this project?
+## 🏗️ Project Structure
 
-This project is built with:
+```
+protexa-ai-shield/
+├── src/
+│   ├── pages/
+│   │   ├── MarketingHome.tsx      # Marketing landing page
+│   │   ├── MarketingFeatures.tsx  # Features showcase
+│   │   ├── MarketingPricing.tsx   # Pricing plans
+│   │   ├── MarketingAbout.tsx     # About section
+│   │   └── MarketingContact.tsx   # Contact forms
+│   ├── components/                # Reusable UI components
+│   ├── hooks/                     # Custom React hooks
+│   └── integrations/              # External service integrations
+├── public/                        # Static assets
+├── supabase/                      # Backend functions and database
+├── vite.config.ts                 # Main app Vite configuration
+├── vite.marketing.config.ts       # Marketing Vite configuration
+├── vercel.json                    # App deployment config
+├── vercel.marketing.json          # Marketing deployment config
+└── DEPLOYMENT.md                  # Detailed deployment guide
+```
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## 🎨 Technologies
 
-## How can I deploy this project?
+### Frontend
+- **React 18** - Modern UI library with hooks and context
+- **TypeScript** - Type-safe development
+- **Vite** - Fast build tool and dev server
+- **Tailwind CSS** - Utility-first CSS framework
+- **shadcn/ui** - High-quality component library
+- **Framer Motion** - Smooth animations and transitions
+- **React Router DOM** - Client-side routing
 
-Simply open [Lovable](https://lovable.dev/projects/da958d97-443c-409f-a587-46760ab5111c) and click on Share -> Publish.
+### Backend & Database
+- **Supabase** - Backend-as-a-Service with PostgreSQL
+- **Supabase Auth** - User authentication and authorization
+- **Supabase Functions** - Serverless edge functions
+- **Row Level Security** - Database-level security policies
 
-## Can I connect a custom domain to my Lovable project?
+### Development Tools
+- **ESLint** - Code linting and formatting
+- **Prettier** - Code formatting
+- **Lovable Tagger** - Component tagging for AI assistance
 
-Yes, you can!
+## 🌐 Deployment
 
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
+### Production Domains
+- **Application**: `https://app.protexa.io` - Main dashboard and compliance tools
+- **Marketing**: `https://protexa.io` - Marketing website and lead capture
 
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)
+### Vercel Deployment
+
+The project is configured for dual Vercel deployments:
+
+1. **App Project** (`app.protexa.io`):
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+   - Framework: Vite
+
+2. **Marketing Project** (`protexa.io`):
+   - Build Command: `npm run build:marketing`
+   - Output Directory: `dist-marketing`
+   - Framework: Vite
+
+### Build Commands
+
+```bash
+# Build main application
+npm run build
+
+# Build marketing website
+npm run build:marketing
+
+# Build both (for CI/CD)
+npm run build && npm run build:marketing
+```
+
+## 📱 Features Overview
+
+### AI-Powered Compliance
+- Automated HIPAA compliance assessment
+- Intelligent risk identification
+- Real-time compliance monitoring
+- Audit preparation automation
+
+### User Experience
+- Intuitive dashboard design
+- Role-based access control
+- Mobile-responsive interface
+- Smooth animations and transitions
+
+### Security
+- End-to-end encryption
+- HIPAA-compliant data handling
+- Secure authentication
+- Row-level security policies
+
+## 🔧 Development Scripts
+
+```bash
+# Development
+npm run dev              # Start app development server
+npm run dev:marketing    # Start marketing development server
+
+# Building
+npm run build            # Build main application
+npm run build:marketing  # Build marketing website
+
+# Linting
+npm run lint             # Run ESLint
+
+# Preview
+npm run preview          # Preview app build
+npm run preview:marketing # Preview marketing build
+```
+
+## 📚 Documentation
+
+- [Deployment Guide](./DEPLOYMENT.md) - Complete Vercel deployment instructions
+- [AI Implementation Plan](./Docs/AI_Implementation_Plan.md) - AI features roadmap
+- [Website Core](./Docs/website_core.md) - Marketing website specifications
+- [AI Features](./Docs/AI_Features.md) - Detailed AI capabilities
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add some amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is proprietary software. All rights reserved.
+
+## 📞 Support
+
+For support and questions:
+- **Email**: support@protexa.io
+- **Website**: https://protexa.io
+- **Documentation**: See the `Docs/` directory
+
+---
+
+**Built with ❤️ for healthcare organizations who value both security and efficiency.**
