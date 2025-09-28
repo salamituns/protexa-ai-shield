@@ -144,8 +144,8 @@ const MarketingPricing = () => {
               <a href="/marketing/contact" className="text-gray-600 hover:text-gray-900 transition-colors">Contact</a>
             </div>
             <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm">Sign In</Button>
-              <Button size="sm">Request Demo</Button>
+              <Button variant="ghost" size="sm" onClick={() => window.location.href = '/auth'}>Sign In</Button>
+              <Button size="sm" onClick={() => window.location.href = '/marketing/contact'}>Request Demo</Button>
             </div>
           </div>
         </div>
@@ -202,6 +202,15 @@ const MarketingPricing = () => {
                     size="lg" 
                     variant={getButtonVariant(plan.color)}
                     className="w-full"
+                    onClick={() => {
+                      if (plan.name === "Starter") {
+                        window.location.href = '/auth?mode=signup';
+                      } else if (plan.name === "Pro") {
+                        window.location.href = '/auth?mode=signup&plan=pro';
+                      } else {
+                        window.location.href = '/marketing/contact';
+                      }
+                    }}
                   >
                     {plan.cta}
                     <ArrowRight className="ml-2 h-4 w-4" />
@@ -386,11 +395,11 @@ const MarketingPricing = () => {
             to streamline their compliance processes.
           </p>
           <div className="flex flex-col sm:flex-row gap-4 justify-center">
-            <Button size="lg" variant="secondary" className="text-lg px-8 py-6">
+            <Button size="lg" variant="secondary" className="text-lg px-8 py-6" onClick={() => window.location.href = '/auth?mode=signup'}>
               Start Free Trial
               <ArrowRight className="ml-2 h-5 w-5" />
             </Button>
-            <Button size="lg" variant="outline" className="text-lg px-8 py-6 text-white border-white hover:bg-white hover:text-blue-600">
+            <Button size="lg" variant="outline" className="text-lg px-8 py-6 text-white border-white hover:bg-white hover:text-blue-600" onClick={() => window.location.href = '/marketing/contact'}>
               <Phone className="mr-2 h-5 w-5" />
               Contact Sales
             </Button>
