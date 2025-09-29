@@ -1,161 +1,182 @@
 # Protexa AI Shield Deployment Guide
 
-This guide explains how to deploy the Protexa AI Shield application and marketing website to separate domains using Vercel.
+This guide covers deploying both the main application and marketing website as separate Vercel projects.
 
-## Domain Setup
-
-- **App Domain**: `app.protexa.io` (main application)
-- **Marketing Domain**: `protexa.io` (marketing website)
-
-## Project Structure
+## 🏗️ Project Structure
 
 ```
 protexa-ai-shield/
-├── src/
-│   ├── main.tsx              # App entry point
-│   ├── marketing.tsx         # Marketing entry point
-│   └── pages/
-│       ├── MarketingHome.tsx
-│       ├── MarketingFeatures.tsx
-│       ├── MarketingPricing.tsx
-│       ├── MarketingAbout.tsx
-│       └── MarketingContact.tsx
-├── vercel.json              # App deployment config
-├── vercel.marketing.json    # Marketing deployment config
-├── vite.marketing.config.ts # Marketing build config
-└── index.marketing.html     # Marketing HTML template
+├── app/                    # Main Application (app.protexa.io)
+│   ├── src/               # React app source code
+│   ├── public/            # Static assets
+│   ├── supabase/          # Backend functions and database
+│   ├── package.json       # App dependencies
+│   ├── vite.config.ts     # App build configuration
+│   └── vercel.json        # App deployment config
+│
+├── site/                  # Marketing Website (protexa.io)
+│   ├── src/               # Marketing site source code
+│   ├── public/            # Static assets
+│   ├── package.json       # Site dependencies
+│   ├── vite.config.ts     # Site build configuration
+│   └── vercel.json        # Site deployment config
+│
+└── README.md              # This file
 ```
 
-## Deployment Steps
+## 🚀 Deployment Steps
 
-### 1. App Deployment (app.protexa.io)
+### Step 1: Deploy Main Application (app.protexa.io)
 
-1. **Connect to Vercel:**
-   - Go to [Vercel Dashboard](https://vercel.com/dashboard)
+1. **Go to Vercel Dashboard:**
+   - Visit [vercel.com/dashboard](https://vercel.com/dashboard)
    - Click "New Project"
-   - Import your GitHub repository: `protexa-ai-shield`
-   - Select the main branch
 
-2. **Configure App Project:**
-   - **Framework Preset**: Vite
+2. **Import Repository:**
+   - Connect your GitHub account
+   - Select `protexa-ai-shield` repository
+   - Choose the main branch
+
+3. **Configure App Project:**
+   - **Project Name**: `protexa-app`
+   - **Root Directory**: `app`
+   - **Framework Preset**: `Vite`
    - **Build Command**: `npm run build`
    - **Output Directory**: `dist`
    - **Install Command**: `npm install`
-   - **Root Directory**: Leave empty (uses project root)
 
-3. **Domain Configuration:**
-   - After deployment, go to Project Settings → Domains
-   - Add custom domain: `app.protexa.io`
-   - Configure DNS records as instructed by Vercel
+4. **Deploy:**
+   - Click "Deploy"
+   - Wait for deployment to complete
 
-### 2. Marketing Deployment (protexa.io)
+5. **Add Custom Domain:**
+   - Go to Project Settings → Domains
+   - Add `app.protexa.io`
+   - Follow Vercel's DNS instructions
 
-1. **Create Separate Vercel Project:**
-   - Go to [Vercel Dashboard](https://vercel.com/dashboard)
-   - Click "New Project"
-   - Import the same GitHub repository: `protexa-ai-shield`
-   - Select the main branch
+### Step 2: Deploy Marketing Website (protexa.io)
+
+1. **Create Second Project:**
+   - Go back to Vercel Dashboard
+   - Click "New Project" again
+   - Select the same `protexa-ai-shield` repository
 
 2. **Configure Marketing Project:**
-   - **Framework Preset**: Vite
-   - **Build Command**: `npm run build:marketing`
-   - **Output Directory**: `dist-marketing`
+   - **Project Name**: `protexa-marketing`
+   - **Root Directory**: `site`
+   - **Framework Preset**: `Vite`
+   - **Build Command**: `npm run build`
+   - **Output Directory**: `dist`
    - **Install Command**: `npm install`
-   - **Root Directory**: Leave empty (uses project root)
 
-3. **Domain Configuration:**
-   - After deployment, go to Project Settings → Domains
-   - Add custom domain: `protexa.io`
-   - Configure DNS records as instructed by Vercel
+3. **Deploy:**
+   - Click "Deploy"
+   - Wait for deployment to complete
 
-## Build Commands
+4. **Add Custom Domain:**
+   - Go to Project Settings → Domains
+   - Add `protexa.io`
+   - Follow Vercel's DNS instructions
+
+## 🌐 DNS Configuration
+
+Configure your DNS provider (where you bought the `protexa.io` domain) with these records:
+
+### Option 1: A Records
+```
+Type: A
+Name: app
+Value: [Vercel IP from app project]
+
+Type: A  
+Name: @
+Value: [Vercel IP from marketing project]
+```
+
+### Option 2: CNAME Records (Recommended)
+```
+Type: CNAME
+Name: app
+Value: [app project Vercel URL]
+
+Type: CNAME
+Name: @
+Value: [marketing project Vercel URL]
+```
+
+## 🔧 Local Development
+
+### App Development
+```bash
+cd app
+npm install
+npm run dev
+# Opens: http://localhost:8080/
+```
+
+### Marketing Development
+```bash
+cd site
+npm install
+npm run dev
+# Opens: http://localhost:3000/
+```
+
+## 📦 Build Commands
 
 ### App Build
 ```bash
+cd app
 npm run build
+# Output: app/dist/
 ```
 
 ### Marketing Build
 ```bash
-npm run build:marketing
+cd site
+npm run build
+# Output: site/dist/
 ```
 
-### Development
-```bash
-# App development
-npm run dev
+## 🚨 Troubleshooting
 
-# Marketing development
-npm run dev:marketing
-```
+### Common Issues
 
-## Environment Variables
+1. **Build Failures:**
+   - Check the Vercel build logs for specific errors
+   - Ensure all dependencies are installed
+   - Verify TypeScript compilation
 
-### App Environment Variables
-Set these in the Vercel dashboard for the app project:
-- `VITE_SUPABASE_URL`
-- `VITE_SUPABASE_ANON_KEY`
-- Any other app-specific variables
+2. **Domain Issues:**
+   - Ensure DNS records are correctly configured
+   - Wait for DNS propagation (5-15 minutes)
+   - Check Vercel domain configuration
 
-### Marketing Environment Variables
-Set these in the Vercel dashboard for the marketing project:
-- `VITE_APP_URL=https://app.protexa.io`
-- Any other marketing-specific variables
+3. **Routing Issues:**
+   - Verify `vercel.json` files are correct
+   - Check that SPA routing is properly configured
 
-## Routing Configuration
+### Vercel Configuration Files
 
-### App Routes (app.protexa.io)
-- `/` - Dashboard
-- `/auth` - Authentication
-- `/risk-assessments` - Risk Assessments
-- `/evidence-management` - Evidence Management
-- `/reports` - Reports
-- `/tasks` - Tasks
-- `/audit-logs` - Audit Logs
-- `/settings` - Settings
-- `/user-management` - User Management
-
-### Marketing Routes (protexa.io)
-- `/` - Homepage
-- `/features` - Features
-- `/pricing` - Pricing
-- `/about` - About
-- `/contact` - Contact
-
-## Cross-Domain Navigation
-
-The marketing website includes links to the app:
-- "Sign In" buttons → `https://app.protexa.io/auth`
-- "Start Free Trial" buttons → `https://app.protexa.io/auth?mode=signup`
-
-## Vercel Configuration Files
-
-### vercel.json (App)
+**App (`app/vercel.json`):**
 ```json
 {
   "buildCommand": "npm run build",
   "outputDirectory": "dist",
   "rewrites": [
     {
-      "source": "/marketing/(.*)",
-      "destination": "/marketing/$1"
-    }
-  ],
-  "redirects": [
-    {
-      "source": "/",
-      "destination": "/marketing",
-      "permanent": false
+      "source": "/(.*)",
+      "destination": "/index.html"
     }
   ]
 }
 ```
 
-### vercel.marketing.json (Marketing)
+**Marketing (`site/vercel.json`):**
 ```json
 {
-  "buildCommand": "npm run build:marketing",
-  "outputDirectory": "dist-marketing",
+  "buildCommand": "npm run build",
+  "outputDirectory": "dist",
   "installCommand": "npm install",
   "framework": "vite",
   "rewrites": [
@@ -167,43 +188,31 @@ The marketing website includes links to the app:
 }
 ```
 
-## Testing
+## ✅ Verification
 
-### Local Testing
-```bash
-# Test app
-npm run dev
+After deployment, verify both applications work correctly:
 
-# Test marketing
-npm run dev:marketing
-```
+1. **App**: `https://app.protexa.io` → Should show main application dashboard
+2. **Marketing**: `https://protexa.io` → Should show marketing website
 
-### Production Testing
-1. Deploy both projects to Vercel
-2. Test navigation between domains
-3. Verify all links work correctly
-4. Test responsive design on both sites
+## 🔄 Updates
 
-## Troubleshooting
+When you push changes to the repository:
 
-### Common Issues
+1. **App changes** → Automatically deploys to `app.protexa.io`
+2. **Marketing changes** → Automatically deploys to `protexa.io`
 
-1. **Build Failures**
-   - Check that all dependencies are installed
-   - Verify build commands are correct
-   - Check for TypeScript errors
+Both projects will automatically rebuild and deploy when you push to the main branch.
 
-2. **Routing Issues**
-   - Ensure SPA routing is configured correctly
-   - Check that all routes are defined
+## 📞 Support
 
-3. **Cross-Domain Issues**
-   - Verify domain URLs are correct
-   - Check CORS settings if needed
+If you encounter issues:
 
-### Support
+1. Check Vercel build logs
+2. Verify DNS configuration
+3. Test locally first
+4. Contact support if needed
 
-For deployment issues, check:
-- Vercel deployment logs
-- Build output for errors
-- Network tab for failed requests
+---
+
+**Deployment completed successfully! 🎉**

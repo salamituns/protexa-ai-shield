@@ -4,21 +4,29 @@
 
 Protexa AI Shield is a comprehensive healthcare compliance solution designed to streamline HIPAA compliance processes through intelligent automation, risk assessment, and audit-ready reporting. Built for healthcare organizations who value both security and efficiency.
 
-## 🌟 Features
+## 🏗️ Project Structure
 
-### Core Application
-- **AI-Powered Compliance**: Automated HIPAA compliance assessment and monitoring
-- **Risk Management**: Comprehensive risk identification and mitigation strategies
-- **Audit Preparation**: Streamlined audit preparation with automated documentation
-- **Real-time Monitoring**: Continuous compliance monitoring and alerts
-- **Secure Dashboard**: Role-based access control and secure data handling
+This repository contains two separate applications:
 
-### Marketing Website
-- **Professional Landing Page**: Compelling hero section with clear value proposition
-- **Feature Showcase**: Detailed overview of AI-powered compliance modules
-- **Pricing Plans**: Transparent pricing for Starter, Pro, and Enterprise tiers
-- **About Section**: Company mission, story, and credibility indicators
-- **Contact Forms**: Lead capture and demo scheduling functionality
+```
+protexa-ai-shield/
+├── app/                    # Main Application (app.protexa.io)
+│   ├── src/               # React app source code
+│   ├── public/            # Static assets
+│   ├── supabase/          # Backend functions and database
+│   ├── package.json       # App dependencies
+│   ├── vite.config.ts     # App build configuration
+│   └── vercel.json        # App deployment config
+│
+├── site/                  # Marketing Website (protexa.io)
+│   ├── src/               # Marketing site source code
+│   ├── public/            # Static assets
+│   ├── package.json       # Site dependencies
+│   ├── vite.config.ts     # Site build configuration
+│   └── vercel.json        # Site deployment config
+│
+└── README.md              # This file
+```
 
 ## 🚀 Quick Start
 
@@ -26,25 +34,12 @@ Protexa AI Shield is a comprehensive healthcare compliance solution designed to 
 - Node.js 18+ ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating))
 - npm or yarn package manager
 
-### Installation
-
-```bash
-# Clone the repository
-git clone https://github.com/your-username/protexa-ai-shield.git
-cd protexa-ai-shield
-
-# Install dependencies
-npm install
-
-# Start development servers
-```
-
 ### Development
-
-This project supports dual development environments:
 
 **Main Application (App Dashboard):**
 ```bash
+cd app
+npm install
 npm run dev
 # Opens: http://localhost:8080/
 # Shows: Main application dashboard with auth, compliance tools, etc.
@@ -52,33 +47,50 @@ npm run dev
 
 **Marketing Website:**
 ```bash
-npm run dev:marketing
+cd site
+npm install
+npm run dev
 # Opens: http://localhost:3000/
 # Shows: Marketing website with landing page, features, pricing, etc.
 ```
 
-## 🏗️ Project Structure
+## 🌐 Deployment
 
-```
-protexa-ai-shield/
-├── src/
-│   ├── pages/
-│   │   ├── MarketingHome.tsx      # Marketing landing page
-│   │   ├── MarketingFeatures.tsx  # Features showcase
-│   │   ├── MarketingPricing.tsx   # Pricing plans
-│   │   ├── MarketingAbout.tsx     # About section
-│   │   └── MarketingContact.tsx   # Contact forms
-│   ├── components/                # Reusable UI components
-│   ├── hooks/                     # Custom React hooks
-│   └── integrations/              # External service integrations
-├── public/                        # Static assets
-├── supabase/                      # Backend functions and database
-├── vite.config.ts                 # Main app Vite configuration
-├── vite.marketing.config.ts       # Marketing Vite configuration
-├── vercel.json                    # App deployment config
-├── vercel.marketing.json          # Marketing deployment config
-└── DEPLOYMENT.md                  # Detailed deployment guide
-```
+### Production Domains
+- **Application**: `https://app.protexa.io` - Main dashboard and compliance tools
+- **Marketing**: `https://protexa.io` - Marketing website and lead capture
+
+### Vercel Deployment
+
+Deploy each application as a separate Vercel project:
+
+1. **App Project** (`app.protexa.io`):
+   - Connect to `/app` folder
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+   - Framework: Vite
+
+2. **Marketing Project** (`protexa.io`):
+   - Connect to `/site` folder
+   - Build Command: `npm run build`
+   - Output Directory: `dist`
+   - Framework: Vite
+
+## 📱 Features
+
+### Core Application (`/app`)
+- **AI-Powered Compliance**: Automated HIPAA compliance assessment and monitoring
+- **Risk Management**: Comprehensive risk identification and mitigation strategies
+- **Audit Preparation**: Streamlined audit preparation with automated documentation
+- **Real-time Monitoring**: Continuous compliance monitoring and alerts
+- **Secure Dashboard**: Role-based access control and secure data handling
+
+### Marketing Website (`/site`)
+- **Professional Landing Page**: Compelling hero section with clear value proposition
+- **Feature Showcase**: Detailed overview of AI-powered compliance modules
+- **Pricing Plans**: Transparent pricing for Starter, Pro, and Enterprise tiers
+- **About Section**: Company mission, story, and credibility indicators
+- **Contact Forms**: Lead capture and demo scheduling functionality
 
 ## 🎨 Technologies
 
@@ -97,81 +109,24 @@ protexa-ai-shield/
 - **Supabase Functions** - Serverless edge functions
 - **Row Level Security** - Database-level security policies
 
-### Development Tools
-- **ESLint** - Code linting and formatting
-- **Prettier** - Code formatting
-- **Lovable Tagger** - Component tagging for AI assistance
-
-## 🌐 Deployment
-
-### Production Domains
-- **Application**: `https://app.protexa.io` - Main dashboard and compliance tools
-- **Marketing**: `https://protexa.io` - Marketing website and lead capture
-
-### Vercel Deployment
-
-The project is configured for dual Vercel deployments:
-
-1. **App Project** (`app.protexa.io`):
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-   - Framework: Vite
-
-2. **Marketing Project** (`protexa.io`):
-   - Build Command: `npm run build:marketing`
-   - Output Directory: `dist-marketing`
-   - Framework: Vite
-
-### Build Commands
-
-```bash
-# Build main application
-npm run build
-
-# Build marketing website
-npm run build:marketing
-
-# Build both (for CI/CD)
-npm run build && npm run build:marketing
-```
-
-## 📱 Features Overview
-
-### AI-Powered Compliance
-- Automated HIPAA compliance assessment
-- Intelligent risk identification
-- Real-time compliance monitoring
-- Audit preparation automation
-
-### User Experience
-- Intuitive dashboard design
-- Role-based access control
-- Mobile-responsive interface
-- Smooth animations and transitions
-
-### Security
-- End-to-end encryption
-- HIPAA-compliant data handling
-- Secure authentication
-- Row-level security policies
-
 ## 🔧 Development Scripts
 
+### App Development
 ```bash
-# Development
+cd app
 npm run dev              # Start app development server
-npm run dev:marketing    # Start marketing development server
-
-# Building
 npm run build            # Build main application
-npm run build:marketing  # Build marketing website
-
-# Linting
-npm run lint             # Run ESLint
-
-# Preview
 npm run preview          # Preview app build
-npm run preview:marketing # Preview marketing build
+npm run lint             # Run ESLint
+```
+
+### Site Development
+```bash
+cd site
+npm run dev              # Start marketing development server
+npm run build            # Build marketing website
+npm run preview          # Preview site build
+npm run lint             # Run ESLint
 ```
 
 ## 📚 Documentation
