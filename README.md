@@ -1,160 +1,73 @@
-# Protexa AI Shield
+# Welcome to your Lovable project
 
-> **AI-powered HIPAA compliance platform that cuts audit prep time in half**
+## Project info
 
-Protexa AI Shield is a comprehensive healthcare compliance solution designed to streamline HIPAA compliance processes through intelligent automation, risk assessment, and audit-ready reporting. Built for healthcare organizations who value both security and efficiency.
+**URL**: https://lovable.dev/projects/da958d97-443c-409f-a587-46760ab5111c
 
-## 🏗️ Project Structure
+## How can I edit this code?
 
-This repository contains two separate applications:
+There are several ways of editing your application.
 
-```
-protexa-ai-shield/
-├── app/                    # Main Application (app.protexa.io)
-│   ├── src/               # React app source code
-│   ├── public/            # Static assets
-│   ├── supabase/          # Backend functions and database
-│   ├── package.json       # App dependencies
-│   ├── vite.config.ts     # App build configuration
-│   └── vercel.json        # App deployment config
-│
-├── site/                  # Marketing Website (protexa.io)
-│   ├── src/               # Marketing site source code
-│   ├── public/            # Static assets
-│   ├── package.json       # Site dependencies
-│   ├── vite.config.ts     # Site build configuration
-│   └── vercel.json        # Site deployment config
-│
-└── README.md              # This file
-```
+**Use Lovable**
 
-## 🚀 Quick Start
+Simply visit the [Lovable Project](https://lovable.dev/projects/da958d97-443c-409f-a587-46760ab5111c) and start prompting.
 
-### Prerequisites
-- Node.js 18+ ([install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating))
-- npm or yarn package manager
+Changes made via Lovable will be committed automatically to this repo.
 
-### Development
+**Use your preferred IDE**
 
-**Main Application (App Dashboard):**
-```bash
-cd app
-npm install
+If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
+
+The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
+
+Follow these steps:
+
+```sh
+# Step 1: Clone the repository using the project's Git URL.
+git clone <YOUR_GIT_URL>
+
+# Step 2: Navigate to the project directory.
+cd <YOUR_PROJECT_NAME>
+
+# Step 3: Install the necessary dependencies.
+npm i
+
+# Step 4: Start the development server with auto-reloading and an instant preview.
 npm run dev
-# Opens: http://localhost:8080/
-# Shows: Main application dashboard with auth, compliance tools, etc.
 ```
 
-**Marketing Website:**
-```bash
-cd site
-npm install
-npm run dev
-# Opens: http://localhost:3000/
-# Shows: Marketing website with landing page, features, pricing, etc.
-```
+**Edit a file directly in GitHub**
 
-## 🌐 Deployment
+- Navigate to the desired file(s).
+- Click the "Edit" button (pencil icon) at the top right of the file view.
+- Make your changes and commit the changes.
 
-### Production Domains
-- **Application**: `https://app.protexa.io` - Main dashboard and compliance tools
-- **Marketing**: `https://protexa.io` - Marketing website and lead capture
+**Use GitHub Codespaces**
 
-### Vercel Deployment
+- Navigate to the main page of your repository.
+- Click on the "Code" button (green button) near the top right.
+- Select the "Codespaces" tab.
+- Click on "New codespace" to launch a new Codespace environment.
+- Edit files directly within the Codespace and commit and push your changes once you're done.
 
-Deploy each application as a separate Vercel project:
+## What technologies are used for this project?
 
-1. **App Project** (`app.protexa.io`):
-   - Connect to `/app` folder
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-   - Framework: Vite
+This project is built with:
 
-2. **Marketing Project** (`protexa.io`):
-   - Connect to `/site` folder
-   - Build Command: `npm run build`
-   - Output Directory: `dist`
-   - Framework: Vite
+- Vite
+- TypeScript
+- React
+- shadcn-ui
+- Tailwind CSS
 
-## 📱 Features
+## How can I deploy this project?
 
-### Core Application (`/app`)
-- **AI-Powered Compliance**: Automated HIPAA compliance assessment and monitoring
-- **Risk Management**: Comprehensive risk identification and mitigation strategies
-- **Audit Preparation**: Streamlined audit preparation with automated documentation
-- **Real-time Monitoring**: Continuous compliance monitoring and alerts
-- **Secure Dashboard**: Role-based access control and secure data handling
+Simply open [Lovable](https://lovable.dev/projects/da958d97-443c-409f-a587-46760ab5111c) and click on Share -> Publish.
 
-### Marketing Website (`/site`)
-- **Professional Landing Page**: Compelling hero section with clear value proposition
-- **Feature Showcase**: Detailed overview of AI-powered compliance modules
-- **Pricing Plans**: Transparent pricing for Starter, Pro, and Enterprise tiers
-- **About Section**: Company mission, story, and credibility indicators
-- **Contact Forms**: Lead capture and demo scheduling functionality
+## Can I connect a custom domain to my Lovable project?
 
-## 🎨 Technologies
+Yes, you can!
 
-### Frontend
-- **React 18** - Modern UI library with hooks and context
-- **TypeScript** - Type-safe development
-- **Vite** - Fast build tool and dev server
-- **Tailwind CSS** - Utility-first CSS framework
-- **shadcn/ui** - High-quality component library
-- **Framer Motion** - Smooth animations and transitions
-- **React Router DOM** - Client-side routing
+To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
 
-### Backend & Database
-- **Supabase** - Backend-as-a-Service with PostgreSQL
-- **Supabase Auth** - User authentication and authorization
-- **Supabase Functions** - Serverless edge functions
-- **Row Level Security** - Database-level security policies
-
-## 🔧 Development Scripts
-
-### App Development
-```bash
-cd app
-npm run dev              # Start app development server
-npm run build            # Build main application
-npm run preview          # Preview app build
-npm run lint             # Run ESLint
-```
-
-### Site Development
-```bash
-cd site
-npm run dev              # Start marketing development server
-npm run build            # Build marketing website
-npm run preview          # Preview site build
-npm run lint             # Run ESLint
-```
-
-## 📚 Documentation
-
-- [Deployment Guide](./DEPLOYMENT.md) - Complete Vercel deployment instructions
-- [AI Implementation Plan](./Docs/AI_Implementation_Plan.md) - AI features roadmap
-- [Website Core](./Docs/website_core.md) - Marketing website specifications
-- [AI Features](./Docs/AI_Features.md) - Detailed AI capabilities
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing-feature`)
-3. Commit your changes (`git commit -m 'Add some amazing feature'`)
-4. Push to the branch (`git push origin feature/amazing-feature`)
-5. Open a Pull Request
-
-## 📄 License..
-
-This project is proprietary software. All rights reserved..
-
-## 📞 Support
-
-For support and questions:
-- **Email**: support@protexa.io
-- **Website**: https://protexa.io
-- **Documentation**: See the `Docs/` directory
-
----
-
-**Built with ❤️ for healthcare organizations who value both security and efficiency.**
+Read more here: [Setting up a custom domain](https://docs.lovable.dev/tips-tricks/custom-domain#step-by-step-guide)

@@ -32,14 +32,14 @@ const MarketingHome = () => {
               <span className="text-xl font-bold text-gray-900">Protexa AI Shield</span>
             </div>
             <div className="hidden md:flex items-center space-x-8">
-              <a href="/features" className="text-gray-600 hover:text-gray-900 transition-colors">Features</a>
-              <a href="/pricing" className="text-gray-600 hover:text-gray-900 transition-colors">Pricing</a>
-              <a href="/about" className="text-gray-600 hover:text-gray-900 transition-colors">About</a>
-              <a href="/contact" className="text-gray-600 hover:text-gray-900 transition-colors">Contact</a>
+              <a href="/marketing/features" className="text-gray-600 hover:text-gray-900 transition-colors">Features</a>
+              <a href="/marketing/pricing" className="text-gray-600 hover:text-gray-900 transition-colors">Pricing</a>
+              <a href="/marketing/about" className="text-gray-600 hover:text-gray-900 transition-colors">About</a>
+              <a href="/marketing/contact" className="text-gray-600 hover:text-gray-900 transition-colors">Contact</a>
             </div>
             <div className="flex items-center space-x-4">
-              <Button variant="ghost" size="sm" onClick={() => window.location.href = 'https://app.protexa.io/auth'}>Sign In</Button>
-              <Button size="sm" onClick={() => window.location.href = '/contact'}>Request Demo</Button>
+              <Button variant="ghost" size="sm" onClick={() => window.location.href = '/auth'}>Sign In</Button>
+              <Button size="sm" onClick={() => window.location.href = '/marketing/contact'}>Request Demo</Button>
             </div>
           </div>
         </div>
@@ -112,7 +112,7 @@ const MarketingHome = () => {
                 whileTap={{ scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 300 }}
               >
-                <Button size="lg" className="text-lg px-8 py-6" onClick={() => window.location.href = '/contact'}>
+                <Button size="lg" className="text-lg px-8 py-6" onClick={() => window.location.href = '/marketing/contact'}>
                   Request a Demo
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
@@ -122,7 +122,7 @@ const MarketingHome = () => {
                 whileTap={{ scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 300 }}
               >
-                <Button variant="outline" size="lg" className="text-lg px-8 py-6" onClick={() => window.location.href = 'https://app.protexa.io/auth?mode=signup'}>
+                <Button variant="outline" size="lg" className="text-lg px-8 py-6" onClick={() => window.location.href = '/auth?mode=signup'}>
                   Start Free Trial
                 </Button>
               </motion.div>
@@ -450,7 +450,7 @@ const MarketingHome = () => {
                 whileTap={{ scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 300 }}
               >
-                <Button size="lg" className="text-lg px-8 py-6" onClick={() => window.location.href = '/contact'}>
+                <Button size="lg" className="text-lg px-8 py-6" onClick={() => window.location.href = '/marketing/contact'}>
                   Request a Demo
                   <ArrowRight className="ml-2 h-5 w-5" />
                 </Button>
@@ -460,7 +460,7 @@ const MarketingHome = () => {
                 whileTap={{ scale: 0.95 }}
                 transition={{ type: "spring", stiffness: 300 }}
               >
-                <Button variant="outline" size="lg" className="text-lg px-8 py-6" onClick={() => window.location.href = 'https://app.protexa.io/auth?mode=signup'}>
+                <Button variant="outline" size="lg" className="text-lg px-8 py-6" onClick={() => window.location.href = '/auth?mode=signup'}>
                   Start Free Trial
                 </Button>
               </motion.div>
@@ -489,8 +489,8 @@ const MarketingHome = () => {
             <div>
               <h3 className="font-semibold mb-4">Product</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-              <li><a href="/features" className="hover:text-white transition-colors">Features</a></li>
-              <li><a href="/pricing" className="hover:text-white transition-colors">Pricing</a></li>
+              <li><a href="/marketing/features" className="hover:text-white transition-colors">Features</a></li>
+              <li><a href="/marketing/pricing" className="hover:text-white transition-colors">Pricing</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Security</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Integrations</a></li>
               </ul>
@@ -498,9 +498,9 @@ const MarketingHome = () => {
             <div>
               <h3 className="font-semibold mb-4">Company</h3>
               <ul className="space-y-2 text-sm text-gray-400">
-                <li><a href="/about" className="hover:text-white transition-colors">About</a></li>
+                <li><a href="/marketing/about" className="hover:text-white transition-colors">About</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Blog</a></li>
-                <li><a href="/contact" className="hover:text-white transition-colors">Contact</a></li>
+                <li><a href="/marketing/contact" className="hover:text-white transition-colors">Contact</a></li>
                 <li><a href="#" className="hover:text-white transition-colors">Careers</a></li>
               </ul>
             </div>

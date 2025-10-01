@@ -1,302 +1,212 @@
-/Users/olatunde/Github/protexa-ai-shield/
-├── DEPLOYMENT.md
-├── Docs/
-│   ├── AI_Features.md
-│   ├── AI_Implementation_Plan.md
-│   ├── Application_summary
-│   ├── Develop_roadmap.md
-│   ├── HighLevelArch.md
-│   ├── TargetAudience.md
-│   ├── TechStackRecommendation
-│   ├── Workflow_journey.md
-│   ├── key_User_flow.md
-│   ├── pase2_backend.md
-│   └── website_core.md
-├── README.md
-├── app/
-│   ├── components.json
-│   ├── eslint.config.js
-│   ├── index.app.html
-│   ├── index.html
-│   ├── package-lock.json
-│   ├── package.json
-│   ├── postcss.config.js
-│   ├── public/
-│   │   ├── favicon.ico
-│   │   ├── placeholder.svg
-│   │   └── robots.txt
-│   ├── src/
-│   │   ├── App.css
-│   │   ├── App.tsx
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── conditional-main.tsx
-│   │   ├── hooks/
-│   │   ├── index.css
-│   │   ├── integrations/
-│   │   ├── lib/
-│   │   ├── main.tsx
-│   │   ├── marketing.tsx
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── vite-env.d.ts
-│   ├── supabase/
-│   │   ├── config.toml
-│   │   ├── functions/
-│   │   └── migrations/
-│   ├── tailwind.config.ts
-│   ├── tsconfig.app.json
-│   ├── tsconfig.json
-│   ├── tsconfig.node.json
-│   ├── vercel.json
-│   └── vite.config.ts
+.
+├── .env
+├── .gitignore
 ├── bun.lockb
 ├── components.json
-├── deploy.sh
+├── Docs
+│   ├── AI_Features.md
+│   ├── AI_Implementation_Plan.md
+│   ├── Application_summary
+│   ├── Develop_roadmap.md
+│   ├── HighLevelArch.md
+│   ├── key_User_flow.md
+│   ├── pase2_backend.md
+│   ├── TargetAudience.md
+│   └── TechStackRecommendation
 ├── eslint.config.js
-├── index.app.html
 ├── index.html
-├── index.html.backup
-├── index.marketing.html
-├── marketing-deploy/                    # NEW: Marketing deployment folder
-│   ├── index.html                       # Marketing index.html
-│   ├── package.json                     # Marketing package.json
-│   ├── postcss.config.js
-│   ├── src/                             # Copied from main src/
-│   │   ├── App.css
-│   │   ├── App.tsx
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── conditional-main.tsx
-│   │   ├── hooks/
-│   │   ├── index.css
-│   │   ├── integrations/
-│   │   ├── lib/
-│   │   ├── main.tsx
-│   │   ├── marketing.tsx
-│   │   ├── pages/
-│   │   ├── services/
-│   │   └── vite-env.d.ts
-│   ├── tailwind.config.ts
-│   ├── tsconfig.app.json
-│   ├── tsconfig.json
-│   ├── tsconfig.node.json
-│   ├── vercel.json                      # Marketing vercel.json
-│   └── vite.config.ts                   # Marketing vite config
-├── marketing-package.json
 ├── package-lock.json
-├── package.json                         # Main app package.json
-├── package.marketing.json               # NEW: Marketing package.json
+├── package.json
 ├── postcss.config.js
-├── public/
-│   ├── favicon.ico
-│   ├── placeholder.svg
-│   └── robots.txt
+├── public
+│   ├── favicon.ico
+│   ├── placeholder.svg
+│   └── robots.txt
+├── README.md
 ├── setup-evidence-storage.sql
-├── site/
-│   ├── components.json
-│   ├── eslint.config.js
-│   ├── index.html
-│   ├── package-lock.json
-│   ├── package.json
-│   ├── postcss.config.js
-│   ├── public/
-│   ├── src/
-│   │   ├── assets/
-│   │   ├── components/
-│   │   ├── conditional-main.tsx
-│   │   ├── hooks/
-│   │   ├── index.css
-│   │   ├── integrations/
-│   │   ├── lib/
-│   │   ├── main.tsx
-│   │   └── pages/
-│   ├── tailwind.config.ts
-│   ├── tsconfig.app.json
-│   ├── tsconfig.json
-│   ├── tsconfig.node.json
-│   ├── vercel.json
-│   └── vite.config.ts
-├── src/                                 # Main app source
-│   ├── App.css
-│   ├── App.tsx
-│   ├── assets/
-│   │   └── protexa-logo.png
-│   ├── components/
-│   │   ├── AIDashboardSnapshot.tsx
-│   │   ├── AIGapAnalysis.tsx
-│   │   ├── AITaskAssignment.tsx
-│   │   ├── AnomalyDetection.tsx
-│   │   ├── AppSidebar.tsx
-│   │   ├── AssessmentResults.tsx
-│   │   ├── AssessmentStepper.tsx
-│   │   ├── CalendarView.tsx
-│   │   ├── ComplianceScore.tsx
-│   │   ├── CopilotChat.tsx
-│   │   ├── DemoDataManager.tsx
-│   │   ├── EvidenceDetail.tsx
-│   │   ├── EvidenceUpload.tsx
-│   │   ├── ExecutiveSummary.tsx
-│   │   ├── GlobalSearch.tsx
-│   │   ├── HIPAASectionMapping.tsx
-│   │   ├── Layout.tsx
-│   │   ├── LinkedEvidence.tsx
-│   │   ├── LinkedQuestions.tsx
-│   │   ├── PHIHandling.tsx
-│   │   ├── PastAssessments.tsx
-│   │   ├── PriorityScoring.tsx
-│   │   ├── ProtectedRoute.tsx
-│   │   ├── ProvenanceExplainer.tsx
-│   │   ├── QuestionCard.tsx
-│   │   ├── QuickActions.tsx
-│   │   ├── RecentActivity.tsx
-│   │   ├── ReportViewer.tsx
-│   │   ├── ReportWizard.tsx
-│   │   ├── ReportsList.tsx
-│   │   ├── RiskCard.tsx
-│   │   ├── ScoringPanel.tsx
-│   │   ├── SimpleCalendar.tsx
-│   │   ├── SmartAnswerSuggestions.tsx
-│   │   ├── TaskEnhancement.tsx
-│   │   ├── TrendAnalysis.tsx
-│   │   ├── UserMenu.tsx
-│   │   └── ui/
-│   ├── conditional-main.tsx
-│   ├── hooks/
-│   │   ├── use-mobile.tsx
-│   │   ├── use-toast.ts
-│   │   ├── useAIService.ts
-│   │   ├── useAnomalyDetection.ts
-│   │   ├── useAuditLogs.ts
-│   │   ├── useAuth.tsx
-│   │   ├── useBackgroundJobs.ts
-│   │   ├── useDemoData.ts
-│   │   ├── useEvidence.ts
-│   │   ├── useEvidenceLinking.ts
-│   │   ├── useOCR.ts
-│   │   ├── usePriorityScoring.ts
-│   │   ├── useRecentActivity.ts
-│   │   ├── useReports.ts
-│   │   ├── useRiskAssessmentQuestions.ts
-│   │   ├── useRiskAssessmentSessions.ts
-│   │   ├── useRiskAssessments.ts
-│   │   ├── useSupabaseFunction.ts
-│   │   ├── useTaskAssignment.ts
-│   │   ├── useTaskEnhancement.ts
-│   │   ├── useTasks.ts
-│   │   ├── useTrendAnalysis.ts
-│   │   └── useUsers.ts
-│   ├── index.css
-│   ├── integrations/
-│   │   └── supabase/
-│   ├── lib/
-│   │   └── utils.ts
-│   ├── main.tsx
-│   ├── marketing.tsx
-│   ├── pages/
-│   │   ├── AuditLogs.tsx
-│   │   ├── EvidenceManagement.tsx
-│   │   ├── Index.tsx
-│   │   ├── MarketingAbout.tsx
-│   │   ├── MarketingContact.tsx
-│   │   ├── MarketingFeatures.tsx
-│   │   ├── MarketingHome.tsx
-│   │   ├── MarketingPricing.tsx
-│   │   ├── NotFound.tsx
-│   │   ├── Reports.tsx
-│   │   ├── RiskAssessments.tsx
-│   │   ├── Settings.tsx
-│   │   ├── Tasks.tsx
-│   │   ├── UserAuth.tsx
-│   │   └── UserManagement.tsx
-│   ├── services/
-│   │   ├── embeddingService.ts
-│   │   └── ocrService.ts
-│   └── vite-env.d.ts
+├── src
+│   ├── App.css
+│   ├── App.tsx
+│   ├── assets
+│   │   └── protexa-logo.png
+│   ├── components
+│   │   ├── AIDashboardSnapshot.tsx
+│   │   ├── AIGapAnalysis.tsx
+│   │   ├── AppSidebar.tsx
+│   │   ├── AssessmentResults.tsx
+│   │   ├── AssessmentStepper.tsx
+│   │   ├── ComplianceScore.tsx
+│   │   ├── DemoDataManager.tsx
+│   │   ├── EvidenceDetail.tsx
+│   │   ├── EvidenceUpload.tsx
+│   │   ├── ExecutiveSummary.tsx
+│   │   ├── Layout.tsx
+│   │   ├── LinkedEvidence.tsx
+│   │   ├── LinkedQuestions.tsx
+│   │   ├── PastAssessments.tsx
+│   │   ├── ProtectedRoute.tsx
+│   │   ├── QuestionCard.tsx
+│   │   ├── QuickActions.tsx
+│   │   ├── RecentActivity.tsx
+│   │   ├── ReportsList.tsx
+│   │   ├── ReportViewer.tsx
+│   │   ├── ReportWizard.tsx
+│   │   ├── RiskCard.tsx
+│   │   ├── ScoringPanel.tsx
+│   │   ├── SmartAnswerSuggestions.tsx
+│   │   ├── ui
+│   │   │   ├── accordion.tsx
+│   │   │   ├── alert-dialog.tsx
+│   │   │   ├── alert.tsx
+│   │   │   ├── aspect-ratio.tsx
+│   │   │   ├── avatar.tsx
+│   │   │   ├── badge.tsx
+│   │   │   ├── breadcrumb.tsx
+│   │   │   ├── button.tsx
+│   │   │   ├── calendar.tsx
+│   │   │   ├── card.tsx
+│   │   │   ├── carousel.tsx
+│   │   │   ├── chart.tsx
+│   │   │   ├── checkbox.tsx
+│   │   │   ├── collapsible.tsx
+│   │   │   ├── command.tsx
+│   │   │   ├── context-menu.tsx
+│   │   │   ├── dialog.tsx
+│   │   │   ├── drawer.tsx
+│   │   │   ├── dropdown-menu.tsx
+│   │   │   ├── form.tsx
+│   │   │   ├── hover-card.tsx
+│   │   │   ├── input-otp.tsx
+│   │   │   ├── input.tsx
+│   │   │   ├── label.tsx
+│   │   │   ├── menubar.tsx
+│   │   │   ├── navigation-menu.tsx
+│   │   │   ├── pagination.tsx
+│   │   │   ├── popover.tsx
+│   │   │   ├── progress.tsx
+│   │   │   ├── radio-group.tsx
+│   │   │   ├── resizable.tsx
+│   │   │   ├── scroll-area.tsx
+│   │   │   ├── select.tsx
+│   │   │   ├── separator.tsx
+│   │   │   ├── sheet.tsx
+│   │   │   ├── sidebar.tsx
+│   │   │   ├── skeleton.tsx
+│   │   │   ├── slider.tsx
+│   │   │   ├── sonner.tsx
+│   │   │   ├── switch.tsx
+│   │   │   ├── table.tsx
+│   │   │   ├── tabs.tsx
+│   │   │   ├── textarea.tsx
+│   │   │   ├── toast.tsx
+│   │   │   ├── toaster.tsx
+│   │   │   ├── toggle-group.tsx
+│   │   │   ├── toggle.tsx
+│   │   │   ├── tooltip.tsx
+│   │   │   └── use-toast.ts
+│   │   └── UserMenu.tsx
+│   ├── hooks
+│   │   ├── use-mobile.tsx
+│   │   ├── use-toast.ts
+│   │   ├── useAIService.ts
+│   │   ├── useAuditLogs.ts
+│   │   ├── useAuth.tsx
+│   │   ├── useBackgroundJobs.ts
+│   │   ├── useDemoData.ts
+│   │   ├── useEvidence.ts
+│   │   ├── useEvidenceLinking.ts
+│   │   ├── useOCR.ts
+│   │   ├── useRecentActivity.ts
+│   │   ├── useReports.ts
+│   │   ├── useRiskAssessmentQuestions.ts
+│   │   ├── useRiskAssessments.ts
+│   │   ├── useRiskAssessmentSessions.ts
+│   │   ├── useSupabaseFunction.ts
+│   │   ├── useTasks.ts
+│   │   └── useUsers.ts
+│   ├── index.css
+│   ├── integrations
+│   │   └── supabase
+│   │       ├── client.ts
+│   │       └── types.ts
+│   ├── lib
+│   │   └── utils.ts
+│   ├── main.tsx
+│   ├── pages
+│   │   ├── AuditLogs.tsx
+│   │   ├── EvidenceManagement.tsx
+│   │   ├── Index.tsx
+│   │   ├── NotFound.tsx
+│   │   ├── Reports.tsx
+│   │   ├── RiskAssessments.tsx
+│   │   ├── Settings.tsx
+│   │   ├── Tasks.tsx
+│   │   ├── UserAuth.tsx
+│   │   └── UserManagement.tsx
+│   ├── services
+│   │   ├── embeddingService.ts
+│   │   └── ocrService.ts
+│   └── vite-env.d.ts
 ├── structure.txt
-├── supabase/
-│   ├── config.toml
-│   ├── functions/
-│   │   ├── _shared/
-│   │   ├── ai-service/
-│   │   ├── audit-logs/
-│   │   ├── evidence/
-│   │   ├── job-processor/
-│   │   ├── reports/
-│   │   ├── risk-assessments/
-│   │   ├── seed-demo-data/
-│   │   ├── tasks/
-│   │   └── users/
-│   └── migrations/
-│       ├── 20250125000000_add_task_comments.sql
-│       ├── 20250919212757_6179f393-d8ea-4c3c-88eb-3c9950b4e8a5.sql
-│       ├── 20250921151012_9280e723-4c45-4a39-9413-6905c041353e.sql
-│       ├── 20250921151714_31aeddf7-b452-4046-bc0a-9548c8d1e0e3.sql
-│       ├── 20250921153120_1ce53d2b-4dfc-4737-8f0e-985e93d1bdd1.sql
-│       ├── 20250921153139_28132cf5-be13-4866-8c88-c6ffaff49eb3.sql
-│       ├── 20250921153159_d60dd109-b607-44a6-8eec-9c8c8bf551d9.sql
-│       ├── 20250921192349_b052d6cc-1f1a-484e-8190-b3b7c90eb3f2.sql
-│       ├── 20250921192606_d7573353-1e09-46e1-a72b-2226a515b6f5.sql
-│       ├── 20250921204321_58c58a82-f642-4705-baf5-c4c79078dabe.sql
-│       ├── 20250921204830_e790ab40-1d7f-4c53-8985-5b03f13790d9.sql
-│       ├── 20250921204846_66746585-1d98-47c3-b9db-f42d276195c4.sql
-│       ├── 20250921204945_a9670891-4765-4299-b912-957efc5df53b.sql
-│       ├── 20250922220849_04f169f6-06af-49e8-b65d-cb248561b982.sql
-│       ├── 20250922223818_3b1ccbe3-41f9-40fc-9d3c-48b233636533.sql
-│       ├── 20250923000423_d8ac31dd-3e87-4f7b-8c58-106c4a3466ce.sql
-│       ├── 20250923000546_0012732c-5e4c-452c-98a6-08bec0edf618.sql
-│       ├── 20250923002129_9caf56aa-002e-427f-bf20-ae24754d66fc8.sql
-│       ├── 20250923011029_04f67c18-5e4f-4e05-a496-82345ae66fc8.sql
-│       ├── 20250923234402_ad6db1c8-ce02-453d-8ae2-d529e277f521.sql
-│       ├── 20250923234430_eb3794a6-d8de-4a50-8876-ea4e6c211fec.sql
-│       ├── 20250923234457_5ae5b995-aa2e-4c8a-922d-eeb438656501.sql
-│       └── 20250923234519_f8412e91-9353-4a95-a76c-093217cc6f4d.sql
-├── switch-to-app.js
-├── switch-to-marketing.js
+├── supabase
+│   ├── .temp
+│   │   ├── cli-latest
+│   │   ├── gotrue-version
+│   │   ├── pooler-url
+│   │   ├── postgres-version
+│   │   ├── project-ref
+│   │   ├── rest-version
+│   │   └── storage-version
+│   ├── config.toml
+│   ├── functions
+│   │   ├── _shared
+│   │   │   └── security.ts
+│   │   ├── ai-service
+│   │   │   └── index.ts
+│   │   ├── audit-logs
+│   │   │   └── index.ts
+│   │   ├── evidence
+│   │   │   └── index.ts
+│   │   ├── job-processor
+│   │   │   └── index.ts
+│   │   ├── reports
+│   │   │   └── index.ts
+│   │   ├── risk-assessments
+│   │   │   └── index.ts
+│   │   ├── seed-demo-data
+│   │   │   └── index.ts
+│   │   ├── tasks
+│   │   │   └── index.ts
+│   │   └── users
+│   │       └── index.ts
+│   └── migrations
+│       ├── 20250125000000_add_task_comments.sql
+│       ├── 20250919212757_6179f393-d8ea-4c3c-88eb-3c9950b4e8a5.sql
+│       ├── 20250921151012_9280e723-4c45-4a39-9413-6905c041353e.sql
+│       ├── 20250921151714_31aeddf7-b452-4046-bc0a-9548c8d1e0e3.sql
+│       ├── 20250921153120_1ce53d2b-4dfc-4737-8f0e-985e93d1bdd1.sql
+│       ├── 20250921153139_28132cf5-be13-4866-8c88-c6ffaff49eb3.sql
+│       ├── 20250921153159_d60dd109-b607-44a6-8eec-9c8c8bf551d9.sql
+│       ├── 20250921192349_b052d6cc-1f1a-484e-8190-b3b7c90eb3f2.sql
+│       ├── 20250921192606_d7573353-1e09-46e1-a72b-2226a515b6f5.sql
+│       ├── 20250921204321_58c58a82-f642-4705-baf5-c4c79078dabe.sql
+│       ├── 20250921204830_e790ab40-1d7f-4c53-8985-5b03f13790d9.sql
+│       ├── 20250921204846_66746585-1d98-47c3-b9db-f42d276195c4.sql
+│       ├── 20250921204945_a9670891-4765-4299-b912-957efc5df53b.sql
+│       ├── 20250922220849_04f169f6-06af-49e8-b65d-cb248561b982.sql
+│       ├── 20250922223818_3b1ccbe3-41f9-40fc-9d3c-48b233636533.sql
+│       ├── 20250923000423_d8ac31dd-3e87-4f7b-8c58-106c4a3466ce.sql
+│       ├── 20250923000546_0012732c-5e4c-452c-98a6-08bec0edf618.sql
+│       ├── 20250923002129_9caf56aa-002e-427f-bf20-ae24754d711a.sql
+│       ├── 20250923011029_04f67c18-5e4f-4e05-a496-82345ae66fc8.sql
+│       ├── 20250923234402_ad6db1c8-ce02-453d-8ae2-d529e277f521.sql
+│       ├── 20250923234430_eb3794a6-d8de-4a50-8876-ea4e6c211fec.sql
+│       ├── 20250923234457_5ae5b995-aa2e-4c8a-922d-eeb438656501.sql
+│       └── 20250923234519_f8412e91-9353-4a95-a76c-093217cc6f4d.sql
 ├── tailwind.config.ts
 ├── tsconfig.app.json
 ├── tsconfig.json
 ├── tsconfig.node.json
-├── vercel.app.json                      # NEW: App vercel config
-├── vercel.json                          # UPDATED: Main app vercel config
-├── vercel.marketing.json                # Marketing vercel config
-├── vite.config.ts
-└── vite.marketing.config.ts
+└── vite.config.ts
 
-## KEY CHANGES MADE:
-
-### 1. Vercel Configuration Files:
-- `vercel.json` - Main app configuration (builds to `dist/`, serves `index.app.html`)
-- `vercel.app.json` - App-specific configuration 
-- `vercel.marketing.json` - Marketing configuration
-
-### 2. Package Files:
-- `package.json` - Main app package.json
-- `package.marketing.json` - Marketing-specific package.json
-
-### 3. Index Files:
-- `index.html` - Root index (marketing content)
-- `index.app.html` - App index
-- `index.marketing.html` - Marketing index
-
-### 4. Marketing Deployment Folder:
-- `marketing-deploy/` - Complete marketing site setup
-  - Has its own `package.json`, `vercel.json`, `vite.config.ts`
-  - Contains copied `src/` folder
-  - Ready for separate Vercel deployment
-
-### 5. Build Outputs:
-- `dist/` - App build output
-- `dist-marketing/` - Marketing build output
-
-## DEPLOYMENT STRATEGY:
-
-### Marketing Site (yourdomain.com):
-- Root Directory: `marketing-deploy/`
-- Uses `marketing-deploy/package.json` and `marketing-deploy/vercel.json`
-- Builds to `dist-marketing/`
-
-### App Site (app.yourdomain.com):
-- Root Directory: `./` (root)
-- Uses main `package.json` and `vercel.json`
-- Builds to `dist/`
+27 directories, 183 files
