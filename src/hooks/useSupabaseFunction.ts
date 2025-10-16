@@ -1,13 +1,14 @@
+import { useCallback } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from './useAuth';
 
 export const useSupabaseFunction = () => {
   const { session } = useAuth();
 
-  const callFunction = async (
+  const callFunction = useCallback(async (
     functionName: string,
     method: 'GET' | 'POST' | 'PATCH' | 'DELETE' = 'GET',
-    body?: any,
+    body?: unknown,
     params?: Record<string, string>
   ) => {
     if (!session?.access_token) {
@@ -36,7 +37,7 @@ export const useSupabaseFunction = () => {
     }
 
     return await response.json();
-  };
+  }, [session]);
 
   return { callFunction };
 };
