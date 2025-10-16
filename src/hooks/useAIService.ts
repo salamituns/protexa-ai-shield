@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useSupabaseFunction } from './useSupabaseFunction';
 import { useToast } from '@/hooks/use-toast';
 
@@ -84,7 +84,7 @@ export interface AIAnomalyDetectionResult {
     detectedAt: string;
     recommendations: string[];
     affectedUsers: string[];
-    dataPoints?: any;
+    dataPoints?: unknown;
   }>;
   baseline: {
     avgUploadsPerDay: number;
@@ -102,7 +102,7 @@ export interface AITrendAnalysisResult {
     confidence: number;
     slope: number;
     recommendation: string;
-    dataPoints: any[];
+    dataPoints: unknown[];
   }>;
   insights: Array<{
     title: string;
@@ -119,12 +119,24 @@ export interface AITrendAnalysisResult {
   }>;
 }
 
+type JsonRecord = Record<string, unknown>;
+
+type EvidenceInput = {
+  title?: string;
+  file_name?: string;
+  category?: string;
+  summary?: string;
+  description?: string;
+  uploaded_at?: string;
+  created_at?: string;
+};
+
 export const useAIService = () => {
   const [loading, setLoading] = useState(false);
   const { callFunction } = useSupabaseFunction();
   const { toast } = useToast();
 
-  const classifyDocument = async (content: string, filename: string): Promise<AIClassificationResult | null> => {
+  const classifyDocument = useCallback(async (content: string, filename: string): Promise<AIClassificationResult | null> => {
     setLoading(true);
     try {
       const result = await callFunction('ai-service', 'POST', {
@@ -142,9 +154,9 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction, toast]);
 
-  const analyzeGaps = async (answers: Record<string, any>, questions: any[]): Promise<AIGapAnalysisResult | null> => {
+  const analyzeGaps = useCallback(async (answers: Record<string, unknown>, questions: unknown[]): Promise<AIGapAnalysisResult | null> => {
     setLoading(true);
     try {
       const result = await callFunction('ai-service', 'POST', {
@@ -162,12 +174,12 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction, toast]);
 
-  const generateExecutiveSummary = async (
-    assessmentData: any, 
+  const generateExecutiveSummary = useCallback(async (
+    assessmentData: JsonRecord, 
     evidenceCount: number, 
-    taskStats: any
+    taskStats: JsonRecord
   ): Promise<AIExecutiveSummaryResult | null> => {
     setLoading(true);
     try {
@@ -186,9 +198,9 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction, toast]);
 
-  const generateDashboardSnapshot = async (recentData: any): Promise<AIDashboardSnapshotResult | null> => {
+  const generateDashboardSnapshot = useCallback(async (recentData: JsonRecord): Promise<AIDashboardSnapshotResult | null> => {
     setLoading(true);
     try {
       const result = await callFunction('ai-service', 'POST', {
@@ -206,9 +218,9 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction, toast]);
 
-  const generateTasksFromGaps = async (gaps: any[]): Promise<AITaskGenerationResult | null> => {
+  const generateTasksFromGaps = useCallback(async (gaps: unknown[]): Promise<AITaskGenerationResult | null> => {
     setLoading(true);
     try {
       const result = await callFunction('ai-service', 'POST', {
@@ -226,13 +238,13 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction, toast]);
 
-  const generateSmartSuggestion = async (
+  const generateSmartSuggestion = useCallback(async (
     question: string, 
     questionId: string, 
-    pastAnswers: Record<string, any> = {}, 
-    evidence: any[] = []
+    pastAnswers: Record<string, unknown> = {}, 
+    evidence: EvidenceInput[] = []
   ): Promise<AISmartSuggestionResult | null> => {
     setLoading(true);
     try {
@@ -266,13 +278,13 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction]);
 
-  const generateReport = async (
+  const generateReport = useCallback(async (
     reportType: string,
-    reportData: any,
-    assessmentData: any = {},
-    evidenceData: any[] = []
+    reportData: JsonRecord,
+    assessmentData: JsonRecord = {},
+    evidenceData: EvidenceInput[] = []
   ): Promise<AIReportResult | null> => {
     setLoading(true);
     try {
@@ -302,9 +314,9 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction, toast]);
 
-  const detectAnomalies = async (activityData: any): Promise<AIAnomalyDetectionResult | null> => {
+  const detectAnomalies = useCallback(async (activityData: JsonRecord): Promise<AIAnomalyDetectionResult | null> => {
     setLoading(true);
     try {
       const result = await callFunction('ai-service', 'POST', {
@@ -323,9 +335,9 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction, toast]);
 
-  const analyzeTrends = async (historicalData: any): Promise<AITrendAnalysisResult | null> => {
+  const analyzeTrends = useCallback(async (historicalData: JsonRecord): Promise<AITrendAnalysisResult | null> => {
     setLoading(true);
     try {
       const result = await callFunction('ai-service', 'POST', {
@@ -344,7 +356,7 @@ export const useAIService = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, [callFunction, toast]);
 
   return {
     loading,

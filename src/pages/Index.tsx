@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect, useCallback } from "react";
 import { ComplianceScore } from "@/components/ComplianceScore";
 import { RiskCard, RiskLevel } from "@/components/RiskCard";
 import { QuickActions } from "@/components/QuickActions";
@@ -41,7 +41,7 @@ const Index = () => {
 
   const loading = sessionsLoading || usersLoading || tasksLoading || reportsLoading;
 
-  const refreshAISnapshot = async () => {
+  const refreshAISnapshot = useCallback(async () => {
     setLoadingSnapshot(true);
     const recentData = {
       totalSessions: sessions.length,
@@ -59,7 +59,15 @@ const Index = () => {
       setAISnapshot(result);
     }
     setLoadingSnapshot(false);
-  };
+  }, [sessions, tasks, reports, generateDashboardSnapshot]);
+
+  useEffect(() => {
+    if (!user || loading) {
+      return;
+    }
+
+    refreshAISnapshot();
+  }, [user, loading, refreshAISnapshot]);
 
   // Calculate dashboard metrics based on user role
   const dashboardMetrics = useMemo(() => {
@@ -172,12 +180,6 @@ const Index = () => {
     };
   }, [sessions, users, tasks, reports, loading, user, isAdmin]);
 
-  // Auto-refresh AI snapshot when data changes
-  useMemo(() => {
-    if (user && !loading) {
-      refreshAISnapshot();
-    }
-  }, [user, sessions, tasks, reports]);
 
   if (loading) {
     return (
